@@ -1862,14 +1862,14 @@
       "description": "Det besökarna ser på din webbplats. Förhandsvisningen visar den riktiga chatten; prova de föreslagna frågorna i den. Riktiga svar får du under Testa.",
       "botName": "Botens namn",
       "subtitle": "Rad under namnet",
-      "subtitleHint": "Valfritt, t.ex. ”Svarar direkt, dygnet runt”.",
+      "subtitleHint": "T.ex. ”Svarar direkt, dygnet runt”.",
       "logo": "Logotyp",
-      "logoHint": "Valfritt: visas rund i chattens sidhuvud. En kvadratisk bild fungerar bäst.",
+      "logoHint": "Visas rund i chattens sidhuvud. En kvadratisk bild fungerar bäst.",
       "colour": "Färg",
       "colourHint": "Text på färgen blir vit eller mörk av sig själv, så att den går att läsa.",
       "pickColour": "Välj en färg",
       "launcherLabel": "Text på knappen",
-      "launcherLabelHint": "Valfritt, t.ex. ”Chatta med oss”. Tomt: en rund knapp med en ikon.",
+      "launcherLabelHint": "T.ex. ”Chatta med oss”. Tomt: en rund knapp med en ikon.",
       "launcherIcon": "Knappens ikon",
       "launcherIconHint": "Visas på knappen, även bredvid dess text.",
       "icons": {
@@ -1888,13 +1888,13 @@
       "greeting": "Hälsning",
       "greetingHint": "Det första meddelandet besökarna ser.",
       "suggestions": "Föreslagna frågor",
-      "suggestionsHint": "Valfritt, högst {max}: knappar under hälsningen som ställer frågan åt besökaren, t.ex. ”Vad kostar ett skärmbyte?”. De försvinner när besökaren skriver.",
+      "suggestionsHint": "Högst {max}: knappar under hälsningen som ställer frågan åt besökaren, t.ex. ”Vad kostar ett skärmbyte?”. De försvinner när besökaren skriver.",
       "suggestionLabel": "Föreslagen fråga {number}",
       "suggestionPlaceholder": "Fråga {number}",
       "teaserDelay": "Hälsningsbubbla efter (sekunder)",
       "teaserDelayHint": "0: av. Annars 3–60: hälsningen visas bredvid den stängda knappen en gång per besök, tills besökaren skriver. Stäng fönstret i förhandsvisningen för att se den.",
       "hiddenPaths": "Sidor utan chatten",
-      "hiddenPathsHint": "Valfritt, en per rad, högst {max}: en sökväg som /checkout, eller /account* för alla sidor som börjar så.",
+      "hiddenPathsHint": "En per rad, högst {max}: en sökväg som /checkout, eller /account* för alla sidor som börjar så.",
       "saved": "Sparat: besökarna ser det på nästa sida de öppnar",
       "preview": "Förhandsvisning",
       "previewOn": "Förhandsvisa på",
@@ -1903,7 +1903,17 @@
         "phone": "Mobil"
       },
       "previewTitle": "Förhandsvisning av chatten",
-      "previewNote": "Inget sparas förrän du trycker på Spara. Fönstret öppnas direkt här; på din webbplats öppnas det när en besökare trycker på knappen."
+      "previewNote": "Inget sparas förrän du trycker på Spara ändringar. Fönstret öppnas direkt här; på din webbplats öppnas det när en besökare trycker på knappen.",
+      "sections": {
+        "identity": "Namn, logotyp och färg",
+        "button": "Knappen",
+        "buttonDescription": "Var chattknappen sitter på dina sidor och vad den visar.",
+        "greeting": "Hälsning",
+        "greetingDescription": "Det besökarna ser när de öppnar chatten.",
+        "pages": "Sidor"
+      },
+      "save": "Spara ändringar",
+      "unsaved": "Du har ändringar som inte är sparade."
     },
     "questions": {
       "loadFailed": "Frågorna kunde inte laddas",

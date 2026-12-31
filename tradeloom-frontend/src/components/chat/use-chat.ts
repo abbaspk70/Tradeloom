@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ChatSettings, ChatTryMessageData, SaveChatSettingsData } from '@/types';
+import type { ChatLookData, ChatSettings, ChatTryMessageData, SaveChatSettingsData } from '@/types';
 import { chatApi } from '@/lib/api';
 import { tenantKey } from '@/lib/query/keys';
 import { useTenantApi } from '@/lib/query/use-tenant-api';
@@ -17,18 +17,22 @@ export function useChatSettings() {
   return useQuery({ queryKey: tenantKey(tenantId, CHAT, 'settings'), queryFn: withToken(chatApi.getSettings), enabled: !!tenantId });
 }
 
-/** Saves the settings; the saved ones replace the cached ones, everything else of the chat reads again */
-export function useSaveChatSettings() {
+/** Saves the settings (Settings) or the look (Look, its own route, so neither overwrites the other) */
+function useSaveChat<T>(save: (token: string, data: T) => Promise<ChatSettings>) {
   const { tenantId, withToken } = useTenantApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (settings: SaveChatSettingsData) => withToken((token) => chatApi.saveSettings(token, settings))(),
+    mutationFn: (data: T) => withToken((token) => save(token, data))(),
+    // The saved settings replace the cached ones; everything else of the chat reads again
     onSuccess: (saved: ChatSettings) => {
       queryClient.setQueryData(tenantKey(tenantId, CHAT, 'settings'), saved);
       void queryClient.invalidateQueries({ queryKey: tenantKey(tenantId, CHAT), predicate: (query) => query.queryKey[3] !== 'settings' });
     },
   });
 }
+
+export const useSaveChatSettings = () => useSaveChat<SaveChatSettingsData>(chatApi.saveSettings);
+export const useSaveChatLook = () => useSaveChat<ChatLookData>(chatApi.saveLook);
 
 export function useChatUsage() {
   const { tenantId, withToken } = useTenantApi();

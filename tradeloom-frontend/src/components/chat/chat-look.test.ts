@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ChatLookSchema } from '@tradeloom/contracts';
 import type { ChatSettings } from '@/types';
-import { lookFromForm, lookPreviewConfig, type LookForm } from './chat-look';
+import { lookFormSchema, lookFromForm, lookPreviewConfig, type LookForm } from './chat-look';
 
 const form: LookForm = {
   botName: 'Fixy',
@@ -96,5 +96,13 @@ describe('lookPreviewConfig', () => {
     expect(lookPreviewConfig({ ...form, teaserDelay: '0' }, saved).teaserDelay).toBe(0);
     expect(lookPreviewConfig({ ...form, teaserDelay: '' }, saved).teaserDelay).toBe(0);
     expect(lookPreviewConfig({ ...form, teaserDelay: '1' }, saved).teaserDelay).toBe(3);
+  });
+});
+
+describe('lookFormSchema', () => {
+  it('accepts the form and puts the contract’s issues on their fields', () => {
+    expect(lookFormSchema.safeParse(form).success).toBe(true);
+    const result = lookFormSchema.safeParse({ ...form, botName: ' ', color: 'blue', sideMargin: '', suggestions: ['Öppet?', 'Öppet?', '', ''] });
+    expect(new Set(result.error?.issues.map((issue) => issue.path[0]))).toEqual(new Set(['botName', 'color', 'sideMargin', 'suggestions']));
   });
 });

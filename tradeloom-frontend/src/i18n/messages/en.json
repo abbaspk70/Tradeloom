@@ -1862,14 +1862,14 @@
       "description": "What visitors see on your website. The preview shows the real widget; try the suggested questions in it. Real answers are on the Try it tab.",
       "botName": "Bot name",
       "subtitle": "Line under the name",
-      "subtitleHint": "Optional, e.g. “Svarar direkt, dygnet runt”.",
+      "subtitleHint": "E.g. “Svarar direkt, dygnet runt”.",
       "logo": "Logo",
-      "logoHint": "Optional: shown round in the chat’s header. A square image works best.",
+      "logoHint": "Shown round in the chat’s header. A square image works best.",
       "colour": "Colour",
       "colourHint": "Text on it turns white or dark by itself, so it stays readable.",
       "pickColour": "Pick a colour",
       "launcherLabel": "Text on the button",
-      "launcherLabelHint": "Optional, e.g. “Chatta med oss”. Empty: a round button with an icon.",
+      "launcherLabelHint": "E.g. “Chatta med oss”. Empty: a round button with an icon.",
       "launcherIcon": "Button icon",
       "launcherIconHint": "Shown on the button, also next to its text.",
       "icons": {
@@ -1888,13 +1888,13 @@
       "greeting": "Greeting",
       "greetingHint": "The first message visitors see.",
       "suggestions": "Suggested questions",
-      "suggestionsHint": "Optional, up to {max}: buttons under the greeting that ask the question for the visitor, e.g. “Vad kostar ett skärmbyte?”. They go away once the visitor writes.",
+      "suggestionsHint": "Up to {max}: buttons under the greeting that ask the question for the visitor, e.g. “Vad kostar ett skärmbyte?”. They go away once the visitor writes.",
       "suggestionLabel": "Suggested question {number}",
       "suggestionPlaceholder": "Question {number}",
       "teaserDelay": "Greeting bubble after (seconds)",
       "teaserDelayHint": "0: off. Otherwise 3–60: the greeting appears beside the closed button once per visit, until the visitor writes. In the preview, close the window to see it.",
       "hiddenPaths": "Pages without the chat",
-      "hiddenPathsHint": "Optional, one per line, up to {max}: a path such as /checkout, or /account* for every page starting so.",
+      "hiddenPathsHint": "One per line, up to {max}: a path such as /checkout, or /account* for every page starting so.",
       "saved": "Saved: visitors see it on their next page",
       "preview": "Preview",
       "previewOn": "Preview on",
@@ -1903,7 +1903,17 @@
         "phone": "Phone"
       },
       "previewTitle": "Chat preview",
-      "previewNote": "Not saved until you press Save. The window opens at once here; on your website it opens when a visitor presses the button."
+      "previewNote": "Nothing is saved until you press Save changes. The window opens at once here; on your website it opens when a visitor presses the button.",
+      "sections": {
+        "identity": "Name, logo and colour",
+        "button": "The button",
+        "buttonDescription": "Where the chat button sits on your pages, and what it shows.",
+        "greeting": "Greeting",
+        "greetingDescription": "What visitors see when they open the chat.",
+        "pages": "Pages"
+      },
+      "save": "Save changes",
+      "unsaved": "You have unsaved changes."
     },
     "questions": {
       "loadFailed": "The questions could not be loaded",

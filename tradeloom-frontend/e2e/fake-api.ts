@@ -89,6 +89,8 @@ export async function fakeApi(browserPage: Page, shop: FakeShop | null, extra: R
 
   if (shop) {
     await browserPage.addInitScript((tenantId) => {
+      // Init scripts run in every frame; the chat preview's sandboxed frame has no storage
+      if (window !== window.top) return;
       localStorage.setItem('auth_tokens', JSON.stringify({ accessToken: 'e2e-access', refreshToken: 'e2e-refresh', expiresIn: 900 }));
       localStorage.setItem('tenant_id', tenantId);
     }, TENANT_ID);

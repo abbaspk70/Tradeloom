@@ -24,6 +24,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Form, FormError, FormField, FormItem } from '@/components/ui/form';
+import { ImageField } from '@/components/ui/image-field';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -54,6 +55,7 @@ const SampleFormSchema = z.object({
   phone: z.string(),
   location: z.string().min(1, 'Välj en plats'),
   message: z.string().max(500, 'Högst 500 tecken'),
+  logo: z.string(),
   consent: z.boolean().refine((value) => value, 'Godkänn villkoren för att fortsätta'),
   notify: z.boolean(),
 });
@@ -73,7 +75,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function SampleFormCard() {
   const form = useForm<SampleForm>({
     resolver: zodResolver(SampleFormSchema),
-    defaultValues: { name: '', email: '', phone: '', location: '', message: '', consent: false, notify: true },
+    defaultValues: { name: '', email: '', phone: '', location: '', message: '', logo: '', consent: false, notify: true },
   });
   const onSubmit = form.handleSubmit(
     () =>
@@ -121,6 +123,16 @@ function SampleFormCard() {
             )}
           />
           <FormField control={form.control} name="message" render={({ field }) => <FormItem label="Meddelande" optional><Textarea rows={3} {...field} /></FormItem>} />
+          <FormField
+            control={form.control}
+            name="logo"
+            render={({ field }) => (
+              <FormItem label="Logotyp" description="Visas rund i chattens sidhuvud." optional>
+                {/* The gallery's upload answers a sample address instead of sending the file */}
+                <ImageField value={field.value} onChange={field.onChange} onBlur={field.onBlur} upload={() => new Promise((resolve) => setTimeout(() => resolve(`${window.location.origin}/globe.svg`), 600))} />
+              </FormItem>
+            )}
+          />
           <FormField
             control={form.control}
             name="consent"

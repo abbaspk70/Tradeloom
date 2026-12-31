@@ -138,11 +138,6 @@
       "table": 1,
       "colour": 11
     },
-    "src/components/chat/ChatLookTab.tsx": {
-      "field": 13,
-      "button": 1,
-      "colour": 27
-    },
     "src/components/chat/ChatQuestionsCard.tsx": {
       "field": 2,
       "button": 1,

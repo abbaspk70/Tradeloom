@@ -34,6 +34,11 @@ function chatApi(options: { keys?: ChatKeyResponse[]; settings?: ChatSettingsRes
       settings = ChatSettingsResponseSchema.parse({ ...settings, ...(body as object) });
       return { body: settings };
     },
+    'PUT /chat/settings/look': (body) => {
+      saved.push({ look: body });
+      settings = ChatSettingsResponseSchema.parse({ ...settings, ...(body as object) });
+      return { body: settings };
+    },
     'GET /chat/usage': () => ({ body: ChatUsageResponseSchema.parse({ month: '2026-12', messages: 850, allowance: 1000 }) }),
     'GET /chat/statistics': () => ({
       body: ChatStatisticsResponseSchema.parse({ allowance: 1000, months: [chatMonth('2026-12', { answered: 850, conversations: 120, leads: 9 }), chatMonth('2026-11', { answered: 400 })] }),
@@ -194,8 +199,43 @@ test('Usage shows the month, the twelve months and what each column counts', asy
   await expect(page.getByText('Skickade kontaktformulär')).toBeVisible();
 });
 
+test('Look checks the contract, previews the widget and saves only the look', async ({ page }) => {
+  const { routes, saved } = chatApi();
+  const { problems } = await open(page, '/chat?tab=look', { routes });
+  await expect(page.frameLocator('iframe[title="Förhandsvisning av chatten"]').locator('body')).toBeAttached();
+
+  await page.getByLabel('Botens namn').fill(' ');
+  await page.getByLabel('Färg', { exact: true }).fill('blå');
+  await page.getByRole('textbox', { name: 'Föreslagen fråga 1' }).fill('Öppettider?');
+  await page.getByRole('textbox', { name: 'Föreslagen fråga 2' }).fill('Öppettider?');
+  await page.getByRole('button', { name: 'Spara ändringar' }).click();
+  await expect(page.getByLabel('Botens namn')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByLabel('Färg', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('textbox', { name: 'Föreslagen fråga 2' })).toHaveAttribute('aria-invalid', 'true');
+  expect(saved).toEqual([]);
+
+  await page.getByLabel('Botens namn').fill('Fixy');
+  await page.getByLabel('Färg', { exact: true }).fill('#0f766e');
+  await page.getByRole('textbox', { name: 'Föreslagen fråga 2' }).fill('Vad kostar ett skärmbyte?');
+  await page.locator('label', { hasText: 'Gnista' }).click();
+  await expect(page.getByRole('radio', { name: 'Gnista' })).toBeChecked();
+  await page.getByRole('button', { name: 'Spara ändringar' }).click();
+  await expect(page.getByText('Sparat: besökarna ser det på nästa sida de öppnar', { exact: true })).toBeVisible();
+  expect(saved).toEqual([
+    {
+      look: expect.objectContaining({ botName: 'Fixy', color: '#0f766e', launcherIcon: 'sparkle', suggestions: ['Öppettider?', 'Vad kostar ett skärmbyte?'], logoUrl: null }),
+    },
+  ]);
+  // Its own route: the Settings tab's fields are not sent
+  expect(saved[0]).not.toHaveProperty('look.allowedOrigins');
+
+  await page.getByRole('radio', { name: 'Mobil' }).click();
+  await expect(page.locator('iframe[title="Förhandsvisning av chatten"]')).toHaveAttribute('width', '360');
+  expect(problems).toEqual([]);
+});
+
 for (const language of ['sv', 'en'] as const) {
-  for (const tab of ['settings', 'website', 'try', 'usage'] as const) {
+  for (const tab of ['settings', 'look', 'website', 'try', 'usage'] as const) {
     test(`${tab} passes axe, ${language}`, async ({ page }) => {
       const { problems } = await open(page, `/chat?tab=${tab}`, { language });
       await expect(page.getByRole('tabpanel')).toBeVisible();

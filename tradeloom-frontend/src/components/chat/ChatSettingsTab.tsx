@@ -9,7 +9,7 @@ import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { Button } from '@/components/ui/button';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Form, FormError, FormField, FormItem } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -24,6 +24,7 @@ import type { ChatSettings } from '@/types';
 import { chatSettingsForm, chatSettingsSchema, storeFor, toChatSettingsRequest, type ChatSettingsForm } from './chat-settings-form';
 import { monthLabel } from './chat-usage';
 import { UsageMeter } from './UsageMeter';
+import { ChatSection } from './ChatSection';
 import { useChatSettings, useChatUsage, useSaveChatSettings } from './use-chat';
 
 // The contract's limits, shown as the fields' maxLength
@@ -111,7 +112,7 @@ function SettingsForm({ settings }: { settings: ChatSettings }) {
   return (
     <Form {...form}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-6">
-        <Section title={t('title')} description={t('description')}>
+        <ChatSection title={t('title')} description={t('description')}>
           <FormField
             control={form.control}
             name="enabled"
@@ -156,9 +157,9 @@ function SettingsForm({ settings }: { settings: ChatSettings }) {
               </FormItem>
             )}
           />
-        </Section>
+        </ChatSection>
 
-        <Section title={t('sections.leads')} description={t('sections.leadsDescription')}>
+        <ChatSection title={t('sections.leads')} description={t('sections.leadsDescription')}>
           <FormField
             control={form.control}
             name="handOffEmail"
@@ -216,9 +217,9 @@ function SettingsForm({ settings }: { settings: ChatSettings }) {
               </FormItem>
             )}
           />
-        </Section>
+        </ChatSection>
 
-        <Section title={t('sections.links')} description={t('sections.linksDescription')}>
+        <ChatSection title={t('sections.links')} description={t('sections.linksDescription')}>
           <FormField
             control={form.control}
             name="privacyUrl"
@@ -248,11 +249,11 @@ function SettingsForm({ settings }: { settings: ChatSettings }) {
               )}
             />
           )}
-        </Section>
+        </ChatSection>
 
-        <Section title={t('sections.products')} description={t('productsDescription')}>
+        <ChatSection title={t('sections.products')} description={t('productsDescription')}>
           <ProductFields control={form.control} onPlatform={(platform) => form.setValue('productStore', platform ? storeFor(form.getValues()) : form.getValues('productStore'), { shouldDirty: true })} />
-        </Section>
+        </ChatSection>
 
         <FormError>{error}</FormError>
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
@@ -323,17 +324,5 @@ function ProductFields({ control, onPlatform }: { control: Control<ChatSettingsF
         />
       )}
     </>
-  );
-}
-
-function Section({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
-      </CardHeader>
-      <div className="flex flex-col gap-5">{children}</div>
-    </Card>
   );
 }

@@ -63,13 +63,15 @@ function TabPanel({ id }: { id: TabId }) {
       return <ChatTryTab />;
     case 'usage':
       return <ChatUsageTab />;
+    case 'look':
+      return <ChatLookTab />;
     default:
       return <OldTab id={id} />;
   }
 }
 
-/** Look and Knowledge until they move (step 4e, parts 2 and 3): the token and an error line */
-function OldTab({ id }: { id: 'look' | 'knowledge' }) {
+/** Knowledge until it moves (step 4e, part 3): the token and an error line */
+function OldTab({ id }: { id: 'knowledge' }) {
   const t = useTranslations('common');
   const { getToken } = useAuth();
   const [error, setError] = useState<string | null>(null);
@@ -84,7 +86,7 @@ function OldTab({ id }: { id: 'look' | 'knowledge' }) {
           </Button>
         </div>
       )}
-      {id === 'look' ? <ChatLookTab getToken={getToken} onError={onError} /> : <ChatKnowledgeTab getToken={getToken} onError={onError} />}
+      {id === 'knowledge' && <ChatKnowledgeTab getToken={getToken} onError={onError} />}
     </div>
   );
 }

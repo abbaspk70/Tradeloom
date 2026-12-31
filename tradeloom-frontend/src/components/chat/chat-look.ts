@@ -1,4 +1,14 @@
-import type { ChatLauncherIcon, ChatWidgetConfigResponse, ChatWidgetPosition } from '@tradeloom/contracts';
+import {
+  CHAT_LAUNCHER_ICONS,
+  CHAT_WIDGET_POSITIONS,
+  ChatLookSchema,
+  MAX_CHAT_SUGGESTIONS,
+  type ChatLauncherIcon,
+  type ChatWidgetConfigResponse,
+  type ChatWidgetPosition,
+} from '@tradeloom/contracts';
+import { z } from 'zod';
+import { withContract } from '@/lib/form-contract';
 import type { ChatLookData, ChatSettings } from '@/types';
 
 /** The Look tab's form: numbers as typed, every suggestion box (empty ones too), hidden pages one per line */
@@ -84,3 +94,41 @@ export function lookPreviewConfig(form: LookForm, saved: ChatSettings): ChatWidg
     locations: [],
   };
 }
+
+/** The saved look as the form's text: every suggestion box, filled or empty */
+export const lookForm = (settings: ChatSettings): LookForm => ({
+  botName: settings.botName,
+  subtitle: settings.subtitle,
+  logoUrl: settings.logoUrl ?? '',
+  color: settings.color,
+  position: settings.position,
+  sideMargin: String(settings.sideMargin),
+  bottomMargin: String(settings.bottomMargin),
+  launcherLabel: settings.launcherLabel,
+  launcherIcon: settings.launcherIcon,
+  greeting: settings.greeting,
+  suggestions: Array.from({ length: MAX_CHAT_SUGGESTIONS }, (_, index) => settings.suggestions[index] ?? ''),
+  teaserDelay: String(settings.teaserDelay),
+  hiddenPaths: settings.hiddenPaths.join('\n'),
+});
+
+/** The Look tab's form schema (ui-rules.md → 5), checked by ChatLookSchema itself */
+export const lookFormSchema = withContract(
+  z.object({
+    botName: z.string(),
+    subtitle: z.string(),
+    logoUrl: z.string(),
+    color: z.string(),
+    position: z.enum(CHAT_WIDGET_POSITIONS),
+    sideMargin: z.string(),
+    bottomMargin: z.string(),
+    launcherLabel: z.string(),
+    launcherIcon: z.enum(CHAT_LAUNCHER_ICONS),
+    greeting: z.string(),
+    suggestions: z.array(z.string()),
+    teaserDelay: z.string(),
+    hiddenPaths: z.string(),
+  }) satisfies z.ZodType<LookForm>,
+  ChatLookSchema,
+  lookFromForm,
+);

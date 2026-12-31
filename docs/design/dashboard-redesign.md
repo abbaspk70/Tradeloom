@@ -34,6 +34,41 @@ The user's view (2026-12-31) is that the dashboard looks old-fashioned, and that
    - The company short name ("kortnamn") goes; the shop's address is made from its name, and a clash gets a number.
    - The password rule is shown at the field.
 
+## Foundations (decided 2026-12-31)
+
+Cheap while the screens are rewritten, expensive afterwards. They go into `ui-rules.md` from the first screen.
+
+1. **Data through TanStack Query.** Today 95 files load data by hand in effects (the three patterns in `tradeloom-frontend/CLAUDE.md` → Loading data in effects), with no cache and no refresh. New screens read through query hooks over `src/lib/api` (`fetchParsed` stays the one way to call the API):
+   - a shared cache, refetched when the window regains focus;
+   - polling (30–60 s) for the counts in the frame ("3 nya", unanswered questions);
+   - every change invalidates the queries it touches, so a lead marked contacted updates the badge, the inbox and the week's numbers together.
+
+   A moved screen drops its effect patterns.
+2. **A list's state is in its address.** Page, filters, sort and search are query parameters (`/chat/leads?status=new&locationId=…&page=2`), read and written through one helper, so back, reload and a shared or emailed link (the weekly summary) keep them. Today they are component state.
+3. **The brand name in one place.** "Tradeloom" is in 39 Swedish messages and 15 screen files, and the name is not decided (git-excluded `docs/brand/`). The frame takes it from one constant and the logo from one component; messages use a `{brand}` value. Renaming is then one change.
+4. **One menu definition for every kind of shop.**
+   - The sidebar is built from a list of items, each naming the role (`ALL_ROLES` / `ADMIN_ROLES`) and plan feature (`src/lib/plan-features.ts`) it needs, in groups.
+   - A chat-only shop sees about six items; a shop with `catalog`, `store_sync` and `trade_in` sees its groups (about 20 items); Staff see less; the platform owner's area is its own group.
+   - No screen hides menu items itself.
+5. **The phone layout is part of the frame.**
+   - At phone width, a bottom bar with the four most used items (Översikt, Förfrågningar with its count, Samtal, Mer), where Mer opens the rest of the menu.
+   - Lists turn into stacked cards, and the main action stays a full-width button within thumb reach.
+   - Mocked up before the frame is built.
+6. **The home page follows the shop's state, by one rule**:
+   - **Setting up** (until the chat is on the website, the checklist's last step): the setup path, with the current step open and Try it beside it.
+   - **Running**: the customers waiting first, then the questions the bot could not answer, and beside them the week and the setup steps still open (gone at 7 of 7).
+   - **Contact form only** (an ended plan, `chatContactOnly`): the leads, with the billing banner.
+
+   The state is computed in one helper with a test, never in the page's markup.
+7. **One theme package for the dashboard and the website.**
+   - The colours (light and dark), the typeface and the corner radii go in a small workspace package (`packages/theme`: CSS variables and the Tailwind 4 `@theme`), imported by `tradeloom-frontend` and `tradeloom-website`.
+   - The chat widget's default colours come from it too; a shop still sets its own.
+8. **Room for more than one shop per person.** A user has one shop today (`User.tenantId`). Web agencies (go-to-market phase 2) would manage several. Not built now, but:
+   - the frame keeps the shop's name where a shop switcher would go;
+   - no screen or helper assumes the browser holds only one shop's data (cache keys start with the tenant id).
+
+**Later, not blocking:** notifications for new leads (browser push, the dashboard installed on the phone; needs a service worker and a CSP change); counting where pilots get stuck (our own events, nothing to a third party; personal-data.md first); keyboard shortcuts and a command menu; help in the app (OB5: the page layout keeps a place for a help link). A component gallery (`/dev/ui`, every component in light and dark) comes with the components, as where they are reviewed.
+
 ## Directions (mockups, 2026-12-31)
 
 Three directions, each with the signup page and a chat-only shop's dashboard home. The mockups are a private canvas the user has.

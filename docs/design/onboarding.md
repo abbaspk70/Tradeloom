@@ -7,7 +7,7 @@
 A new shop's way in has gaps (noted 2026-12-27):
 
 - After signing up, the owner hears nothing until the operator approves: no "we got your signup" email, and nobody checks that the email is real (only approval checks a signup; signup-approval.md).
-- Only the Chat plans have a setup checklist on the dashboard (step 4c, `ChatSetupCard`); a shop with the catalog, a store connection or trade-in starts on an empty dashboard.
+- Only the Chat plans have a setup checklist on the dashboard (step 4c; since the redesign's step 4b the home's setup path, `components/home/SetupPath.tsx`); a shop with the catalog, a store connection or trade-in starts on an empty dashboard.
 - A chat-only shop types its services one by one: no import.
 - A shop that stops halfway through setup during its trial hears nothing.
 - No help in the app and no public website, terms or privacy page (the last are B7's, billing.md).

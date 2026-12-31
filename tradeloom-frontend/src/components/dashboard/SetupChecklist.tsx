@@ -1,6 +1,8 @@
+import { Check } from 'lucide-react';
 import Link from 'next/link';
 import { useTranslations } from 'use-intl';
-import { Card, CardHeader } from '@/components/legacy';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { cn } from '@/lib/cn';
 import type { SetupStep } from './setup-steps';
 
 /**
@@ -18,26 +20,27 @@ export function SetupChecklist({ title, description, steps }: { title: string; d
   }, []);
   return (
     <Card>
-      <CardHeader title={title} description={description} />
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        <CardDescription>{description}</CardDescription>
+      </CardHeader>
       {groups.map((group) => (
-        <div key={group.name ?? 'steps'} className="mt-4">
-          {group.name && <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">{t(`setupGroups.${group.name}`)}</h3>}
-          <ol className="space-y-2">
+        <div key={group.name ?? 'steps'} className="flex flex-col gap-2">
+          {group.name && <h3 className="text-sm font-medium text-muted-foreground">{t(`setupGroups.${group.name}`)}</h3>}
+          <ol className="flex flex-col gap-2">
             {group.steps.map(({ step, number }) => (
               <li key={step.key}>
                 <Link
                   href={step.href}
-                  className={`flex items-start gap-3 rounded-md border p-3 ${step.done ? 'border-gray-100 bg-gray-50' : 'border-gray-200 hover:border-blue-300 hover:bg-blue-50'}`}
+                  className={cn(
+                    'flex items-start gap-3 rounded-lg border p-3 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+                    step.done ? 'border-transparent bg-muted' : 'border-border hover:border-input hover:bg-accent',
+                  )}
                 >
-                  <span
-                    aria-label={step.done ? t('setupCards.done') : t('setupCards.toDo')}
-                    className={`mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-xs ${step.done ? 'bg-green-700 text-white' : 'border border-gray-300 text-gray-500'}`}
-                  >
-                    {step.done ? '✓' : number}
-                  </span>
-                  <span>
-                    <span className={`block text-sm font-medium ${step.done ? 'text-gray-500 line-through' : 'text-gray-900'}`}>{t(`setupSteps.${step.text}.label`)}</span>
-                    {!step.done && <span className="block text-xs text-gray-600">{t(`setupSteps.${step.text}.hint`)}</span>}
+                  <StepMark done={step.done} number={number} />
+                  <span className="flex flex-col gap-0.5">
+                    <span className={cn('text-sm font-medium', step.done && 'text-muted-foreground line-through')}>{t(`setupSteps.${step.text}.label`)}</span>
+                    {!step.done && <span className="text-xs text-muted-foreground">{t(`setupSteps.${step.text}.hint`)}</span>}
                   </span>
                 </Link>
               </li>
@@ -46,5 +49,21 @@ export function SetupChecklist({ title, description, steps }: { title: string; d
         </div>
       ))}
     </Card>
+  );
+}
+
+/** A step's number, or a tick once done; the word is there for screen readers */
+export function StepMark({ done, number, current = false }: { done: boolean; number: number; current?: boolean }) {
+  const t = useTranslations('setupCards');
+  return (
+    <span
+      className={cn(
+        'mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
+        done ? 'bg-success text-card' : current ? 'bg-primary text-primary-foreground' : 'border border-input text-muted-foreground',
+      )}
+    >
+      {done ? <Check className="size-3.5" strokeWidth={3} aria-hidden="true" /> : <span aria-hidden="true">{number}</span>}
+      <span className="sr-only">{done ? t('done') : t('toDo')}</span>
+    </span>
   );
 }

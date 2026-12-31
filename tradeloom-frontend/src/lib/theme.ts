@@ -11,6 +11,8 @@ export const THEMED_SCREENS: readonly string[] = [
   '/verify-email',
   '/accept-invite',
   '/connect-claude',
+  // The dashboard home (step 4b)
+  '/dashboard',
 ];
 
 export const THEME_STORAGE_KEY = 'theme';

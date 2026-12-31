@@ -8,7 +8,7 @@ describe('followsThemeChoice', () => {
   });
 
   it('every other screen stays light, also one whose address only starts the same', () => {
-    expect(followsThemeChoice('/dashboard')).toBe(false);
+    expect(followsThemeChoice('/services')).toBe(false);
     expect(followsThemeChoice('/dev/uix')).toBe(false);
     expect(followsThemeChoice(null)).toBe(false);
   });

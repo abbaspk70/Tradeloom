@@ -299,23 +299,6 @@
       "hint": "Klistra in en rad på din webbplats; klart när den första besökaren skriver."
     }
   },
-  "dashboard": {
-    "title": "Översikt",
-    "welcome": "Välkommen tillbaka, {name}!",
-    "totalEntities": "Objekt",
-    "rootEntities": "Objekt på översta nivån",
-    "newLeads": "Nya förfrågningar",
-    "account": "Konto",
-    "role": "Roll",
-    "quickActions": "Snabbval",
-    "createEntity": "Lägg till ett objekt",
-    "createEntityHint": "Lägg till ett nytt objekt i din katalog",
-    "settings": "Inställningar",
-    "settingsHint": "Din profil, ditt språk och företagets inställningar",
-    "recentEntities": "Senaste objekt",
-    "viewAll": "Visa alla →",
-    "noEntities": "Inga objekt än"
-  },
   "roles": {
     "SUPER_ADMIN": "{brand}-operatör",
     "TENANT_ADMIN": "Administratör",
@@ -2305,6 +2288,60 @@
     "webPageNotAllowed": "Inte en av butikens webbplatsadresser (Chatt → Inställningar → Tillåtna webbplatser)",
     "chatWebPagesFull": "Chatten har {count} av {max} webbsidor: att godkänna kräver plats för {adding} till",
     "unexpected": "Något gick fel hos oss"
+  },
+  "home": {
+    "title": "Översikt",
+    "greeting": "Hej {name}, här är det som väntar.",
+    "loading": "Laddar översikten…",
+    "shortcuts": "Dina sidor",
+    "markedContacted": "Markerad som kontaktad",
+    "markFailed": "Förfrågan kunde inte ändras. Försök igen.",
+    "waiting": {
+      "title": "Väntar på dig",
+      "description": "Kunder som lämnat sina uppgifter i chatten och vill att du hör av dig.",
+      "loading": "Laddar förfrågningarna…",
+      "loadFailed": "Förfrågningarna kunde inte läsas.",
+      "retry": "Försök igen",
+      "empty": "Ingen väntar på dig just nu",
+      "emptyText": "Nya förfrågningar från chatten hamnar här.",
+      "wantsBooking": "Vill boka: {time}",
+      "call": "Ring",
+      "callName": "Ring {name}",
+      "email": "Mejla",
+      "emailName": "Mejla {name}",
+      "markContacted": "Markera kontaktad",
+      "markContactedName": "Markera kontaktad: {name}",
+      "allLeads": "Alla förfrågningar",
+      "allWaiting": "Alla {count} som väntar"
+    },
+    "unanswered": {
+      "title": "Frågor boten inte kunde svara på",
+      "description": "Lägg till svaret i botens kunskap så svarar den nästa gång.",
+      "loadFailed": "Frågorna kunde inte läsas.",
+      "retry": "Försök igen",
+      "empty": "Boten har svarat på alla frågor hittills.",
+      "asked": "{count, plural, one {Ställd # gång} other {Ställd # gånger}}",
+      "addAnswer": "Lägg till ett svar",
+      "all": "Alla obesvarade frågor"
+    },
+    "month": {
+      "title": "Den här månaden",
+      "conversations": "Samtal",
+      "answered": "Besvarade meddelanden",
+      "leads": "Förfrågningar",
+      "contacted": "Kontaktade",
+      "usage": "Se användningen"
+    },
+    "setup": {
+      "title": "Få igång din chattbot",
+      "progress": "{done} av {total} klara. Boten svarar bara utifrån det du lägger till.",
+      "doIt": "Gör det här steget",
+      "tryTitle": "Testa boten",
+      "tryText": "Fråga det en kund skulle fråga och se vad boten svarar.",
+      "tryButton": "Öppna Testa",
+      "openTitle": "Kvar att göra",
+      "openText": "{count, plural, one {# steg kvar: varje steg öppnar sidan där det görs.} other {# steg kvar: varje steg öppnar sidan där det görs.}}"
+    }
   },
   "importMessages": {
     "kinds": {

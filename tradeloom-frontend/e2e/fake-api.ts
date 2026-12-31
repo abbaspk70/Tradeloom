@@ -108,7 +108,7 @@ export async function fakeApi(browserPage: Page, shop: FakeShop | null, extra: R
       const body: unknown = request.postData() ? request.postDataJSON() : null;
       sent.push({ route: key, body });
       const reply = own(body);
-      await route.fulfill({ status: reply.status ?? 200, contentType: 'application/json', body: JSON.stringify(reply.body ?? {}) });
+      await route.fulfill({ status: reply.status ?? 200, contentType: 'application/json', body: JSON.stringify(reply.body === undefined ? {} : reply.body) });
       return;
     }
     const handler = routes[key];

@@ -1,5 +1,6 @@
 'use client';
 
+import { MailWarning } from 'lucide-react';
 import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { ResendConfirmation } from './ResendConfirmation';
@@ -10,11 +11,14 @@ export function EmailConfirmBanner() {
   const { user } = useAuth();
   if (!user || user.emailVerifiedAt) return null;
   return (
-    <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 flex flex-wrap items-center justify-between gap-3">
-      <p>
-        {t.rich('text', { email: user.email, strong: (chunks) => <span className="font-medium">{chunks}</span> })}
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 font-sans text-sm sm:flex-row sm:items-center sm:justify-between">
+      <p className="flex items-start gap-2">
+        <MailWarning className="mt-0.5 size-4 shrink-0 text-attention" aria-hidden="true" />
+        <span>{t.rich('text', { email: user.email, strong: (chunks) => <span className="font-medium">{chunks}</span> })}</span>
       </p>
-      <ResendConfirmation email={user.email} />
+      <div className="sm:w-auto">
+        <ResendConfirmation email={user.email} />
+      </div>
     </div>
   );
 }

@@ -299,23 +299,6 @@
       "hint": "Paste one line into your website; done when the first visitor writes."
     }
   },
-  "dashboard": {
-    "title": "Dashboard",
-    "welcome": "Welcome back, {name}!",
-    "totalEntities": "Entities",
-    "rootEntities": "Top-level entities",
-    "newLeads": "New leads",
-    "account": "Account",
-    "role": "Role",
-    "quickActions": "Quick actions",
-    "createEntity": "Add an entity",
-    "createEntityHint": "Add a new entity to your catalogue",
-    "settings": "Settings",
-    "settingsHint": "Your profile, language and your shop’s settings",
-    "recentEntities": "Recent entities",
-    "viewAll": "View all →",
-    "noEntities": "No entities yet"
-  },
   "roles": {
     "SUPER_ADMIN": "{brand} operator",
     "TENANT_ADMIN": "Admin",
@@ -2305,6 +2288,60 @@
     "webPageNotAllowed": "Not one of the shop’s website addresses (Chat → Settings → Allowed websites)",
     "chatWebPagesFull": "The bot has {count} of {max} web pages: approving needs room for {adding} more",
     "unexpected": "Something went wrong on our side"
+  },
+  "home": {
+    "title": "Dashboard",
+    "greeting": "Hi {name}, here is what is waiting.",
+    "loading": "Loading the overview…",
+    "shortcuts": "Your screens",
+    "markedContacted": "Marked as contacted",
+    "markFailed": "The request could not be changed. Try again.",
+    "waiting": {
+      "title": "Waiting for you",
+      "description": "Customers who left their details in the chat and want to hear from you.",
+      "loading": "Loading the requests…",
+      "loadFailed": "The requests could not be loaded.",
+      "retry": "Try again",
+      "empty": "Nobody is waiting for you right now",
+      "emptyText": "New requests from the chat show up here.",
+      "wantsBooking": "Wants to book: {time}",
+      "call": "Call",
+      "callName": "Call {name}",
+      "email": "Email",
+      "emailName": "Email {name}",
+      "markContacted": "Mark contacted",
+      "markContactedName": "Mark contacted: {name}",
+      "allLeads": "All requests",
+      "allWaiting": "All {count} waiting"
+    },
+    "unanswered": {
+      "title": "Questions the bot could not answer",
+      "description": "Add the answer to the bot’s knowledge and it answers next time.",
+      "loadFailed": "The questions could not be loaded.",
+      "retry": "Try again",
+      "empty": "The bot has answered every question so far.",
+      "asked": "{count, plural, one {Asked # time} other {Asked # times}}",
+      "addAnswer": "Add an answer",
+      "all": "All unanswered questions"
+    },
+    "month": {
+      "title": "This month",
+      "conversations": "Conversations",
+      "answered": "Answered messages",
+      "leads": "Requests",
+      "contacted": "Contacted",
+      "usage": "See the usage"
+    },
+    "setup": {
+      "title": "Get your chatbot going",
+      "progress": "{done} of {total} done. The bot answers only from what you add.",
+      "doIt": "Do this step",
+      "tryTitle": "Try the bot",
+      "tryText": "Ask what a customer would ask and see what the bot answers.",
+      "tryButton": "Open Try it",
+      "openTitle": "Still to do",
+      "openText": "{count, plural, one {# step left: each one opens where it is done.} other {# steps left: each one opens where it is done.}}"
+    }
   },
   "importMessages": {
     "kinds": {

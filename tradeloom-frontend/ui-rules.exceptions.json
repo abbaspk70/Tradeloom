@@ -53,9 +53,6 @@
       "button": 3,
       "colour": 27
     },
-    "src/app/(dashboard)/dashboard/page.tsx": {
-      "colour": 33
-    },
     "src/app/(dashboard)/entities/page.tsx": {
       "button": 2,
       "colour": 21
@@ -149,9 +146,6 @@
     },
     "src/app/page.tsx": {
       "colour": 1
-    },
-    "src/components/auth/EmailConfirmBanner.tsx": {
-      "colour": 3
     },
     "src/components/chat/ChatField.tsx": {
       "colour": 6
@@ -255,9 +249,6 @@
     "src/components/custom-fields/CustomFieldInputs.tsx": {
       "field": 4,
       "colour": 4
-    },
-    "src/components/dashboard/SetupChecklist.tsx": {
-      "colour": 13
     },
     "src/components/entities/EntityDetails.tsx": {
       "colour": 23

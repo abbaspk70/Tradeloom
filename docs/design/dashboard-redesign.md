@@ -16,7 +16,7 @@ The user's view (2026-12-31) is that the dashboard looks old-fashioned, and that
 
 1. **No second app.** The new design is built inside `tradeloom-frontend` and replaces the old screens one at a time, each at the same address. This keeps the API layer (`src/lib/api`, `fetchParsed` with the contracts), sign-in, plan features, the message files, `safeHtml`, the CSP and the tests. A parallel app would need every backend change, error code and translation made twice, until it also covered the catalog and sync screens.
 2. **shadcn/ui** (copied component code on Radix primitives, themed with CSS variables on Tailwind 4), with **react-hook-form** and the Zod resolver (forms validated by the same contracts as the gateway), **TanStack Table** for tables and **sonner** for toasts. Each package follows Standard Practice → Dependencies (exact version, at least two weeks old, `npm audit` first).
-3. **Order:**
+3. **Order** (with the gaps below: the widget's neutral names first; permissions, error reports and screen tests with the frame and the gallery; the cookie sign-in with the domain):
    1. Hard UI rules (`docs/design/ui-rules.md`, to write): theme colours, spacing, type scale, forms, tables, statuses, overlays, empty, loading and error states, and wording. A build check fails on a raw `<input>`, `<table>` or colour class outside `components/ui`; old screens are listed as exceptions, and the list only shrinks.
    2. The missing components.
    3. The new frame (sidebar or top menu, header, page layout).
@@ -99,6 +99,34 @@ Values about Tradeloom itself that will change (the name is not decided, the com
 | Rules shown to the user | The number from the contract that checks it: the password rule at signup's field (`PASSWORD_MIN_LENGTH`), the days a failed email can be sent again (`FAILED_EMAIL_KEPT_SECONDS`, `{days}` in `emailTooOld`) | — |
 
 Not yet: a help address and a status page (none exist; they join the company details when they do); a logo (the frame shows the name until there is one). Not product values: a shop's own settings (already data) and the theme colours (foundation 7).
+
+### Gaps found in review (decided 2026-12-31)
+
+A second review of the design looked for what would be expensive to change once pilots use the dashboard. Each was checked in the code.
+
+1. **The domain before the first pilot pastes the chat line.**
+   - A pasted line points at the server's temporary address (`<script src="https://tradeloom.srv1136771.hstgr.cloud/chat-widget.js" data-key=…>`). The same address is in the Shopify app proxy, the Claude connector's URL, the Stripe webhook and every email link.
+   - The widget's names on a shop's site carry the code name: the host element `<tradeloom-chat id="tradeloom-chat">` (a shop's CSS may target it) and the visitor's stored conversation (`tradeloom-chat:<key>` in the browser). The preview messages (`tradeloom-chat-preview`) and the `__tradeloomChat` guard are only ours.
+   - Once pilots paste the line, a new domain or name means every shop pastes again, or the old address and names are kept working for good (Standard Practice → Public contracts change only by adding).
+   - **Decided:** the domain is bought and in use before the first pilot outside phoneneed (the user's to-do, with the brand; B7). Before that, the widget gets neutral names (`<chat-widget id="chat-widget">`, its stored key read from the old name once), the old ones kept. Built as the first step of the redesign; until then only phoneneed, our own shop, has the line.
+2. **Sign-in in a secure cookie, not the browser's storage.**
+   - Today the tokens are in `localStorage` (`auth_tokens`, 22 places read it). The strict CSP keeps the risk low, but a script that ever ran on the page could read them.
+   - **Decided:** an httpOnly, `Secure`, `SameSite=Lax` session cookie on the app's domain (refresh in a second httpOnly cookie, a CSRF check on writes), built with the domain change (it needs the final host), through the API client the new data layer uses. The connector's personal access tokens and OAuth stay as they are.
+3. **Permissions as one helper, not role checks in screens.**
+   - Today 46 places in screens compare the role (`role === …`, `isAdmin`).
+   - **Decided:** one `can(user, action)` helper (`src/lib/permissions.ts`, tested) mirroring the gateway's `@Roles` and plan features; the menu definition (foundation 4) and every new screen ask it. A new role (Staff who see conversations, a booking role) is then one change there and on the gateway. Built with the new frame; old screens move when they move.
+4. **Errors in the browser are reported.**
+   - Today nothing tells us when a screen breaks in a pilot's browser.
+   - **Decided:** the frame catches errors (`window` errors, unhandled rejections, React error boundaries) and sends one short report to a public gateway route (rate-limited, the message without query strings, the screen's path, the release, no personal data, no request data), which raises an alert on the existing `alert` queue (one per kind and hour). Built with the new frame.
+5. **Screen tests from the first new screen.**
+   - Today only helpers are tested (Vitest) and the live server is checked after a deploy (`deploy/checks`).
+   - **Decided:** browser tests (Playwright) of the pilot path in GitHub Actions, against a fake API answering from the shared contracts' schemas (so a drifting fake fails), each screen also checked for accessibility (axe) in light and dark, Swedish and English. Every new screen comes with its test; built with the component gallery.
+6. **Features outside the plan are shown locked, not hidden, to admins.**
+   - Today a screen the plan lacks is hidden.
+   - **Decided:** in the menu, an admin sees the plan's missing parts that a website plan sells (the catalog in Chat Pro) as locked items with the plan that has them ("Ingår i Chat Pro"); they open a page saying what the part does, with Change plan (Settings → Billing). Parts sold only by talking to us (store sync, trade-in) show "Kontakta oss". Staff never see locked items. The menu definition (foundation 4) carries both states.
+7. **One pattern for forms.**
+   - The API's schemas are request shapes (`strictObject`, `nullish`, numbers); a form holds strings.
+   - **Decided:** each form has a form schema of strings beside a `toRequest(form)` and `toForm(record)` pair, tested, and validates with react-hook-form's Zod resolver; the request is checked again by the contract before it is sent. Written into `ui-rules.md`; the company details card (`company-form.ts`) is the first of its kind.
 
 **Later, not blocking:** notifications for new leads (browser push, the dashboard installed on the phone; needs a service worker and a CSP change); counting where pilots get stuck (our own events, nothing to a third party; personal-data.md first); keyboard shortcuts and a command menu; help in the app (OB5: the page layout keeps a place for a help link). A component gallery (`/dev/ui`, every component in light and dark) comes with the components, as where they are reviewed.
 

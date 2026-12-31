@@ -117,29 +117,12 @@ export async function fetchApi<T>(endpoint: string, options: FetchOptions = {}):
       refreshPromise = refreshTokens();
     }
 
+    let newTokens: AuthTokens;
     try {
-      const newTokens = await refreshPromise!;
-      isRefreshing = false;
-      refreshPromise = null;
-
-      // Retry the original request with new token
-      headers['Authorization'] = `Bearer ${newTokens.accessToken}`;
-      const retryResponse = await fetch(`${API_URL}${endpoint}`, {
-        ...fetchOptions,
-        headers,
-      });
-
-      if (!retryResponse.ok) {
-        throw await toApiError(retryResponse);
-      }
-
-      const text = await retryResponse.text();
-      return text ? JSON.parse(text) : (null as T);
+      newTokens = await refreshPromise!;
     } catch (refreshError) {
-      isRefreshing = false;
-      refreshPromise = null;
-
-      // Redirect to login on refresh failure
+      // Only a failed refresh ends the session: an error of the retried request is the screen's
+      // (a wrong current password answers 401 too)
       if (typeof window !== 'undefined') {
         clearStoredTokens();
         // Outside React there is no router, and a full load also drops every page's in-memory state of the ended session
@@ -147,7 +130,22 @@ export async function fetchApi<T>(endpoint: string, options: FetchOptions = {}):
         window.location.href = '/login';
       }
       throw refreshError;
+    } finally {
+      isRefreshing = false;
+      refreshPromise = null;
     }
+
+    // Retry the original request with the new token
+    headers['Authorization'] = `Bearer ${newTokens.accessToken}`;
+    const retryResponse = await fetch(`${API_URL}${endpoint}`, {
+      ...fetchOptions,
+      headers,
+    });
+    if (!retryResponse.ok) {
+      throw await toApiError(retryResponse);
+    }
+    const text = await retryResponse.text();
+    return text ? JSON.parse(text) : (null as T);
   }
 
   if (!response.ok) {

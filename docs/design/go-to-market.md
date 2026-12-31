@@ -195,6 +195,20 @@ answer test on their data (paid, with the user's agreement).
       allow it), and in the shop's setup a step to allow the reader in their firewall (a
       Cloudflare rule on our User-Agent or the server's address); for a demo, option C's
       import or pasted text.
+    - **A slow sitemap is skipped.** datorreparation.se's `page-sitemap.xml` (189 pages, made
+      on request by Yoast) takes 14 s from the server, over the reader's 10 s, and a child
+      sitemap that cannot be read is left out silently: the demo read no home page and no
+      `/priser/`, only category and tag pages, and answered "what kind of business do you have"
+      with "my information doesn't describe it". Fix (small): a longer limit for sitemaps, and
+      a demo always reads its home page.
+    - **No description of the shop.** A demo has no business profile, so "what do you do",
+      "which services" and "do you have a shop in Stockholm" depend on a search hit (phonia.se,
+      bikepath.se answered wrong first and corrected themselves). Fix: the home page's first part
+      always in the bot's context for a shop with web pages, or the demo's profile filled from
+      it; a prompt change (paid answer test).
+    - **Repair products' prices not used.** phonia.se sells repairs as store products ("Laga
+      iPhone 15", 1 099 kr) and the bot said it had no price: the rule "a product price is never
+      a repair price". With gigamex's option A in one prompt change.
 
 ### Soon after
 

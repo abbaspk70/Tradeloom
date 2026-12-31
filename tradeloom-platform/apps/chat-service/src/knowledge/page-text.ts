@@ -107,6 +107,27 @@ const firstElement = (html: string, tag: string) =>
 const cleanLine = (line: string) =>
   line.replace(/[ \t\f\v\u00a0]+/g, ' ').trim();
 
+// Text a page shows struck through: a price before a sale (`<del>`, `<s>`, `<strike>`, or a
+// class such as Tailwind's `line-through`). Kept, but marked, so the bot never reads the old
+// price as part of the price (a range "1 250 – 1 750 kr" where the price is 1 250 kr)
+const STRUCK_TAG = /<(del|s|strike)\b[^>]*>([\s\S]*?)<\/\1\s*>/gi;
+const STRUCK_CLASS =
+  /<([a-z][a-z0-9]*)\b[^>]*\bclass=["'][^"']*\bline-through\b[^"']*["'][^>]*>([\s\S]*?)<\/\1\s*>/gi;
+
+const struckThrough = (_whole: string, _tag: string, inner: string) => {
+  const text = decodeEntities(inner.replace(/<[^>]*>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text ? ` [struck through, no longer valid: ${text}] ` : ' ';
+};
+
+/** Struck-through text as a marked note, the rest of the markup unchanged */
+export function markStruckThrough(html: string): string {
+  return html
+    .replace(STRUCK_TAG, struckThrough)
+    .replace(STRUCK_CLASS, struckThrough);
+}
+
 /** Markup as lines of text: tags out, references decoded, empty lines dropped */
 function toText(html: string): string {
   return decodeEntities(html.replace(BLOCK, '\n').replace(/<[^>]*>/g, ' '))
@@ -139,7 +160,7 @@ export function pageText(html: string): { title: string | null; text: string } {
     withoutHidden;
   return {
     title: title ? title.slice(0, 200) : null,
-    text: toText(removeElements(content, FRAME)),
+    text: toText(markStruckThrough(removeElements(content, FRAME))),
   };
 }
 

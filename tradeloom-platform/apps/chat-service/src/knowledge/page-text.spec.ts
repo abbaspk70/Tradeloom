@@ -41,6 +41,25 @@ describe('pageText', () => {
     expect(text).toBe('Om oss\nSedan 2010.');
   });
 
+  it('marks a struck-through old price, so it is not read as part of the price', () => {
+    // teknikpunkten.se: the price in red, the price before the sale in a line-through class
+    expect(
+      pageText(
+        '<main><span>iPhone Glasbyte baksida</span><div class="flex gap-4"><span class="text-lg text-red-500">1250 kr</span> <span class="text-lg line-through">1750 kr</span></div></main>',
+      ).text,
+    ).toBe(
+      'iPhone Glasbyte baksida\n1250 kr [struck through, no longer valid: 1750 kr]',
+    );
+    // WooCommerce: <del> around the old amount, <ins> around the new one
+    expect(
+      pageText(
+        '<main><p><del aria-hidden="true"><span class="amount"><bdi>1&nbsp;999&nbsp;kr</bdi></span></del> <ins><bdi>1&nbsp;499&nbsp;kr</bdi></ins></p><p><s>Gammal text</s> Ny text</p></main>',
+      ).text,
+    ).toBe(
+      '[struck through, no longer valid: 1 999 kr] 1 499 kr\n[struck through, no longer valid: Gammal text] Ny text',
+    );
+  });
+
   it('has no title and no text for an empty page', () => {
     expect(pageText('<html><body><script>x</script></body></html>')).toEqual({
       title: null,

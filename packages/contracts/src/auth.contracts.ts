@@ -51,7 +51,8 @@ export const SignupSchema = z.strictObject({
   firstName: z.string().min(1),
   lastName: z.string().min(1),
   companyName: z.string().min(1),
-  companySlug: SlugSchema,
+  // The shop's address; left out by the signup page since 2026-12-31: made from companyName
+  companySlug: SlugSchema.optional(),
   domain: z.string().nullish(),
   settings: jsonObject<TenantSettings>().nullish(),
   // The plan asked for (billing.md § 2): one the Plans screen offers; the shop starts with

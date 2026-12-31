@@ -13,6 +13,8 @@ import {
   DEFAULT_PLAN_KEY,
   EmailOutbox,
   PrismaService,
+  firstFreeSlug,
+  toSlug,
   UserRole as SharedUserRole,
   getErrorMessage,
   getErrorStack,
@@ -80,6 +82,33 @@ export class AuthService {
   ) {}
 
   /**
+   * The shop's address: the one asked for (older signup pages; 409 when taken), else made
+   * from its name, with a number when another shop has it (dashboard-redesign.md → Signup
+   * changes). Two signups of one name at the same moment: the second gets a 409 from the
+   * unique index and can send again.
+   */
+  private async shopSlug(signupDto: SignupDto): Promise<string> {
+    if (signupDto.companySlug) {
+      const existingTenant = await this.prisma.tenant.findUnique({
+        where: { slug: signupDto.companySlug },
+      });
+      if (existingTenant) {
+        throwConflict(apiError('slugTaken', { slug: signupDto.companySlug }));
+      }
+      return signupDto.companySlug;
+    }
+    const base = toSlug(signupDto.companyName) || 'shop';
+    const taken = await this.prisma.tenant.findMany({
+      where: { slug: { startsWith: base } },
+      select: { slug: true },
+    });
+    return firstFreeSlug(
+      base,
+      taken.map((tenant) => tenant.slug),
+    );
+  }
+
+  /**
    * Combined signup: creates tenant + owner user in one transaction. The shop waits
    * (docs/design/signup-approval.md), so no session is returned: for a super admin's
    * approval, or, when signups are not approved by hand, for the owner to confirm the
@@ -98,14 +127,7 @@ export class AuthService {
       throwConflict(apiError('emailTaken'));
     }
 
-    // Check if slug already exists
-    const existingTenant = await this.prisma.tenant.findUnique({
-      where: { slug: signupDto.companySlug },
-    });
-
-    if (existingTenant) {
-      throwConflict(apiError('slugTaken', { slug: signupDto.companySlug }));
-    }
+    const slug = await this.shopSlug(signupDto);
 
     // A plan the Plans screen offers (billing.md § 2): its features are the shop's first;
     // billing-service owns them from here
@@ -125,7 +147,7 @@ export class AuthService {
       const tenant = await tx.tenant.create({
         data: {
           name: signupDto.companyName,
-          slug: signupDto.companySlug,
+          slug,
           domain: signupDto.domain,
           settings: (signupDto.settings as Prisma.InputJsonValue) || {},
           approval: autoApprove ? 'approved' : 'pending',

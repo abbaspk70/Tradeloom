@@ -58,7 +58,7 @@ describe('AuthService', () => {
       create: jest.fn(),
       update: jest.fn(),
     },
-    tenant: { findUnique: jest.fn(), create: jest.fn() },
+    tenant: { findUnique: jest.fn(), findMany: jest.fn(), create: jest.fn() },
     plan: { findFirst: jest.fn() },
     refreshToken: {
       findUnique: jest.fn(),
@@ -600,6 +600,32 @@ describe('AuthService', () => {
       prisma.tenant.findUnique.mockResolvedValueOnce({ id: 't9' });
       expect((await refusal(service.signup(dto))).status).toBe(409);
       expect(prisma.tenant.create).not.toHaveBeenCalled();
+    });
+
+    it('without a slug, makes the address from the name and numbers a taken one', async () => {
+      const { companySlug: _asked, ...withoutSlug } = dto;
+      expect(_asked).toBe('shop');
+      prisma.user.findFirst.mockResolvedValue(null);
+      prisma.tenant.findMany.mockResolvedValueOnce([
+        { slug: 'mobilfix-goteborg' },
+        { slug: 'mobilfix-goteborg-2' },
+      ]);
+      prisma.tenant.create.mockResolvedValue({ id: 't3', name: 'x' });
+      prisma.user.create.mockResolvedValue({ ...user, id: 'u3' });
+      await service.signup({
+        ...withoutSlug,
+        companyName: 'Mobilfix Göteborg',
+      });
+      expect(prisma.tenant.findMany).toHaveBeenCalledWith({
+        where: { slug: { startsWith: 'mobilfix-goteborg' } },
+        select: { slug: true },
+      });
+      expect(prisma.tenant.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          name: 'Mobilfix Göteborg',
+          slug: 'mobilfix-goteborg-3',
+        }) as unknown,
+      });
     });
 
     it('creates a shop waiting for approval: no session, the super admins told', async () => {

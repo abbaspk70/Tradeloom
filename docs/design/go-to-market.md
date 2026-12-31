@@ -186,6 +186,15 @@ answer test on their data (paid, with the user's agreement).
       (`device-sitemap.xml`), which `orderDemoSitemaps` ranks after the 17 blog posts, so 49
       models were left out (iPhone 11, 13 Pro, 14, 15 Pro Max, …). Fixed 2026-12-31: other
       sitemaps before the blog's; with 76 models the 50 slots still hold only some of them.
+    - **Sites behind a firewall that blocks servers.** primemobile.se (Cloudflare) answers every
+      request from the live server with its block page ("Attention Required!", 403), with our
+      reader's name and with a browser's alike, while the same pages open from a home
+      connection: Cloudflare refuses the server's network (a hosting provider's addresses). Not
+      worked around (no other networks or disguises). The screen shows only "The website
+      answered 403". Open: say it in words (the site's firewall refused the reader, the shop can
+      allow it), and in the shop's setup a step to allow the reader in their firewall (a
+      Cloudflare rule on our User-Agent or the server's address); for a demo, option C's
+      import or pasted text.
 
 ### Soon after
 

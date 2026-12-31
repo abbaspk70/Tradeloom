@@ -45,11 +45,12 @@ Cheap while the screens are rewritten, expensive afterwards. They go into `ui-ru
 
    A moved screen drops its effect patterns.
 2. **A list's state is in its address.** Page, filters, sort and search are query parameters (`/chat/leads?status=new&locationId=…&page=2`), read and written through one helper, so back, reload and a shared or emailed link (the weekly summary) keep them. Today they are component state.
-3. **The brand name in one place.** "Tradeloom" is in 39 Swedish messages and 15 screen files, and the name is not decided (git-excluded `docs/brand/`). The frame takes it from one constant and the logo from one component; messages use a `{brand}` value. Renaming is then one change.
+3. **The brand name and other product values in one place**: see *Product values* below. Renaming is then one change.
 4. **One menu definition for every kind of shop.**
    - The sidebar is built from a list of items, each naming the role (`ALL_ROLES` / `ADMIN_ROLES`) and plan feature (`src/lib/plan-features.ts`) it needs, in groups.
    - A chat-only shop sees about six items; a shop with `catalog`, `store_sync` and `trade_in` sees its groups (about 20 items); Staff see less; the platform owner's area is its own group.
    - No screen hides menu items itself.
+   - The arrangement: see *Menu arrangement* below.
 5. **The phone layout is part of the frame.**
    - At phone width, a bottom bar with the four most used items (Översikt, Förfrågningar with its count, Samtal, Mer), where Mer opens the rest of the menu.
    - Lists turn into stacked cards, and the main action stays a full-width button within thumb reach.
@@ -66,6 +67,39 @@ Cheap while the screens are rewritten, expensive afterwards. They go into `ui-ru
 8. **Room for more than one shop per person.** A user has one shop today (`User.tenantId`). Web agencies (go-to-market phase 2) would manage several. Not built now, but:
    - the frame keeps the shop's name where a shop switcher would go;
    - no screen or helper assumes the browser holds only one shop's data (cache keys start with the tenant id).
+
+### Menu arrangement (decided 2026-12-31)
+
+Today's sidebar (`SidebarNav.tsx`) follows the order the features were built: Dashboard, Trade-in, Entities, Pages, Services, Chat, Integrations, Settings. Leads, the screen a chat shop uses every day and the only one Staff see, is the fourth item inside Chat. Drafts is listed twice (under Pages and under Chat). Every section lists its setup pages, so a shop with every feature sees about 20 items. The new frame orders the menu by use:
+
+| Group | Items | Shown to |
+|---|---|---|
+| Daily work | Översikt, Förfrågningar (count of new), Konversationer, Obesvarade frågor, Utkast (one item for every kind, count waiting) | Everyone by plan; Staff: Översikt, Förfrågningar |
+| What the bot and the store know | Chattbot, Tjänster, Objekt, Sidor, Inbyte | By plan feature, admins |
+| Your web shop | Integrationer | `store_sync`, admins |
+| Foot | Inställningar; the person and the shop's name (where a shop switcher would go) | Everyone |
+| Tradeloom | Signups, Shops, Plans, Billing | The platform owner, as its own group |
+
+- **Förfrågningar is a top item.** Trade-in requests may later sit beside it as a second kind of customer waiting.
+- **Setup pages become tabs of their main screen**: Tjänster gets Tjänster, Tjänstetyper and Egna fält; Objekt gets types, variants and attributes; Sidor gets page types and groups. The menu is then about 11 items for a shop with every feature and 6 for a chat-only shop. Until a catalog screen moves, its setup pages stay listed under it in the new frame.
+- **The phone's bottom bar** is built from the same definition: the first three daily items and Mer.
+- **Addresses do not change**, only positions: bookmarks, email links and the weekly summary keep working. The shop's people get a one-line note in the dashboard when the new frame arrives.
+
+### Product values (decided 2026-12-31)
+
+Values about Tradeloom itself that will change (the name is not decided, the company does not exist yet, the domain is temporary) are written once and read everywhere, never typed into a screen, message, email or page:
+
+| Value | Today | Where it goes |
+|---|---|---|
+| Product name and logo | "Tradeloom" in 21 frontend files and the message files, 36 backend files (emails, alerts), the website | A constant and a logo component in the shared package of foundation 7 (`packages/theme` becomes `packages/brand`: theme, name, logo), used by the frontend, the website and notification-service; messages take `{brand}` |
+| Addresses: the app, the website, help (OB5), the status page | `APP_URL` env, the website's fallback to the server's address | Config (env), with the same names in every app; no fallback to a real address in code |
+| Support and sender email | The SMTP settings | Config; shown in the frame's help link and the email footers |
+| Company details: legal name, organisation and VAT number, address, terms, privacy policy, processing agreement | None (B7) | Operator settings on the owner area (like Billing settings), shown in the signup page's foot, the email footers and the website; empty until the company exists, and a missing value hides its line |
+| Plans: names, prices, allowances, what each includes | From `GET /plans` on signup; the mockups' "Chatt 495 kr" is data | Always from the API, never a plan name or price in a message |
+| Market defaults: currency, language, time zone, "exkl. moms" | `'SEK'` fixed in signup and owner screens, `SHOP_TIME_ZONE` | One market constant beside `SHOP_TIME_ZONE` until a second market exists; a screen asks it, never `'SEK'` |
+| Rules shown to the user: password, upload sizes, key and list limits | Written in messages beside the contract | Values from `@tradeloom/contracts` passed into the message (`{min}` characters), so the shown rule and the checked rule are one |
+
+Not product values: a shop's own settings (already data) and the theme colours (foundation 7).
 
 **Later, not blocking:** notifications for new leads (browser push, the dashboard installed on the phone; needs a service worker and a CSP change); counting where pilots get stuck (our own events, nothing to a third party; personal-data.md first); keyboard shortcuts and a command menu; help in the app (OB5: the page layout keeps a place for a help link). A component gallery (`/dev/ui`, every component in light and dark) comes with the components, as where they are reviewed.
 

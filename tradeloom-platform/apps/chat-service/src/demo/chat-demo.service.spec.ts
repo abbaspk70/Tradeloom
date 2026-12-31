@@ -7,11 +7,12 @@ import { ChatDemoService, withWwwTwin } from './chat-demo.service';
 describe('ChatDemoService', () => {
   const prisma = {
     tenant: { findFirst: jest.fn() },
-    chatSettings: { upsert: jest.fn() },
+    chatSettings: { upsert: jest.fn(), update: jest.fn() },
     chatWebPage: { findMany: jest.fn() },
   };
   const webPages = {
-    addSitemap: jest.fn(),
+    sitemapPages: jest.fn(),
+    delete: jest.fn(),
     add: jest.fn(),
     list: jest.fn(),
     readAgain: jest.fn(),
@@ -31,11 +32,21 @@ describe('ChatDemoService', () => {
     prisma.chatWebPage.findMany.mockResolvedValue([]);
   });
 
-  it('allows only the demo’s website and reads its sitemap', async () => {
-    webPages.addSitemap.mockResolvedValue({ added: 12 });
+  it('allows only the demo’s website and reads its own pages from the sitemap', async () => {
+    webPages.sitemapPages.mockResolvedValue({
+      pages: [
+        'https://www.example.se/laga-skarm/',
+        'https://www.example.se/products/case',
+        'https://www.example.se/',
+        'https://www.example.se/cart',
+      ],
+      sitemaps: [],
+    });
+    webPages.add.mockResolvedValue({ added: 2 });
     await expect(service.readSite('t9')).resolves.toEqual({
-      added: 12,
+      added: 2,
       fromSitemap: true,
+      store: 'shopify',
     });
     expect(prisma.tenant.findFirst).toHaveBeenCalledWith({
       where: { id: 't9', demoUntil: { not: null } },
@@ -52,15 +63,72 @@ describe('ChatDemoService', () => {
         allowedOrigins: ['https://www.example.se', 'https://example.se'],
       },
     });
-    expect(webPages.addSitemap).toHaveBeenCalledWith(
+    expect(webPages.sitemapPages).toHaveBeenCalledWith(
       't9',
       'https://www.example.se/sitemap.xml',
+      expect.any(Function),
     );
+    expect(webPages.add).toHaveBeenCalledWith('t9', [
+      'https://www.example.se/',
+      'https://www.example.se/laga-skarm/',
+    ]);
+    // A Shopify store: its products are searched live instead
+    expect(prisma.chatSettings.update).toHaveBeenCalledWith({
+      where: { tenantId: 't9' },
+      data: {
+        productPlatform: 'shopify',
+        productStore: 'https://www.example.se',
+      },
+    });
+  });
+
+  it('leaves product search off for a site without products', async () => {
+    webPages.sitemapPages.mockResolvedValue({
+      pages: ['https://www.example.se/kontakt/'],
+      sitemaps: [],
+    });
+    webPages.add.mockResolvedValue({ added: 1 });
+    await expect(service.readSite('t9')).resolves.toMatchObject({
+      store: null,
+    });
+    expect(prisma.chatSettings.update).not.toHaveBeenCalled();
+  });
+
+  it('drops product and cart pages read before', async () => {
+    prisma.chatWebPage.findMany.mockImplementation(
+      ({ where }: { where: { status?: string } }) =>
+        Promise.resolve(
+          where.status
+            ? []
+            : [
+                { id: 'p1', url: 'https://www.example.se/products/a' },
+                { id: 'p2', url: 'https://www.example.se/om-oss' },
+                { id: 'p3', url: 'https://www.example.se/cart' },
+              ],
+        ),
+    );
+    webPages.sitemapPages.mockResolvedValue({
+      pages: ['https://www.example.se/'],
+      sitemaps: [],
+    });
+    webPages.add.mockResolvedValue({ added: 0 });
+    await service.readSite('t9');
+    expect(webPages.delete.mock.calls).toEqual([
+      ['t9', 'p1'],
+      ['t9', 'p3'],
+    ]);
   });
 
   it('reads failed pages again (a redirect refused before)', async () => {
-    prisma.chatWebPage.findMany.mockResolvedValue([{ id: 'p1' }]);
-    webPages.addSitemap.mockResolvedValue({ added: 0 });
+    prisma.chatWebPage.findMany.mockImplementation(
+      ({ where }: { where: { status?: string } }) =>
+        Promise.resolve(where.status ? [{ id: 'p1' }] : []),
+    );
+    webPages.sitemapPages.mockResolvedValue({
+      pages: ['https://www.example.se/'],
+      sitemaps: [],
+    });
+    webPages.add.mockResolvedValue({ added: 0 });
     await service.readSite('t9');
     expect(prisma.chatWebPage.findMany).toHaveBeenCalledWith({
       where: { tenantId: 't9', status: 'failed' },
@@ -81,11 +149,12 @@ describe('ChatDemoService', () => {
   });
 
   it('reads the home page when there is no sitemap', async () => {
-    webPages.addSitemap.mockRejectedValue(new BadRequestException('empty'));
+    webPages.sitemapPages.mockRejectedValue(new BadRequestException('empty'));
     webPages.add.mockResolvedValue({ added: 1 });
     await expect(service.readSite('t9')).resolves.toEqual({
       added: 1,
       fromSitemap: false,
+      store: null,
     });
     expect(webPages.add).toHaveBeenCalledWith('t9', [
       'https://www.example.se/',

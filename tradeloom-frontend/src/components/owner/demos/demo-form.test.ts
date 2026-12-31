@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { demoFormSchema, demoState, handOverForm, handOverFormSchema, toDemoRequest } from './demo-form';
+import { demoFormSchema, demoState, handOverForm, handOverFormSchema, storeNote, toDemoRequest } from './demo-form';
 
 describe('the New demo form', () => {
   it('sends an empty name as none, so the website’s host names the shop', () => {
@@ -32,5 +32,12 @@ describe('demoState', () => {
   it('waits for an open hand-over, and says when it ran out', () => {
     expect(demoState({ demoUntil: '2027-01-20T10:00:00Z', handOver: { email: 'a@example.test', expiresAt: '2027-01-15T10:00:00Z' } }, now).key).toBe('handedOver');
     expect(demoState({ demoUntil: '2027-01-20T10:00:00Z', handOver: { email: 'a@example.test', expiresAt: '2027-01-09T10:00:00Z' } }, now).key).toBe('handOverExpired');
+  });
+});
+
+describe('storeNote', () => {
+  it('names the store whose products are searched, else nothing', () => {
+    expect(storeNote('shopify')).toBe('; it searches the Shopify store’s products live');
+    expect(storeNote(null)).toBe('');
   });
 });

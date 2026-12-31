@@ -19,7 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from '@/components/ui/toast';
 import type { Demo } from '@/types';
-import { NEW_DEMO_FORM, demoFormSchema, toDemoRequest, type DemoForm } from './demo-form';
+import { NEW_DEMO_FORM, demoFormSchema, storeNote, toDemoRequest, type DemoForm } from './demo-form';
 import { DemoStateBadge } from './DemoStateBadge';
 import { useCreateDemo, useDemos } from './use-demos';
 
@@ -107,7 +107,7 @@ function NewDemoForm({ onCancel }: { onCancel: () => void }) {
     try {
       const { demo, site } = await create.mutateAsync(toDemoRequest(values));
       if (!site) toast.error('The demo was made, but its website could not be read. Try Read the site again.');
-      else toast.success(site.fromSitemap ? `Demo made: reading ${site.added} pages from the sitemap` : 'Demo made: reading the home page (no sitemap found)');
+      else toast.success(`${site.fromSitemap ? `Demo made: reading ${site.added} pages from the sitemap` : 'Demo made: reading the home page (no sitemap found)'}${storeNote(site.store)}`);
       router.push(`/owner/demos/${demo.tenantId}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The demo could not be made');

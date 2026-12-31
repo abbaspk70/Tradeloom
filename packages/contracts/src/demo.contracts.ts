@@ -64,10 +64,12 @@ export const DemoSchema = z.object({
 export type Demo = z.infer<typeof DemoSchema>;
 export const DemoListSchema = z.array(DemoSchema);
 
-/** What reading the site queued: pages from its sitemap, or its home page alone */
+/** What reading the site queued: pages from its sitemap (the shop's own, not products), or its home page alone */
 export const DemoSiteReadSchema = z.object({
   added: z.number().int(),
   fromSitemap: z.boolean(),
+  // The online store whose products the bot now searches live; null: none found
+  store: z.enum(['shopify', 'woocommerce']).nullable(),
 });
 export type DemoSiteRead = z.infer<typeof DemoSiteReadSchema>;
 

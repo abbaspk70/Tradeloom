@@ -1,4 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import type { ChatProductPlatform } from '@prisma/client';
 import { PrismaService, apiError, getErrorMessage } from '@app/shared';
 import type {
   ChatReplyResponse,
@@ -7,6 +8,12 @@ import type {
 } from '@app/shared';
 import { ChatReplyService } from '../answers/chat-reply.service';
 import { ChatWebPages } from '../knowledge/chat-web-pages';
+import {
+  isDemoPage,
+  orderDemoSitemaps,
+  pickDemoPages,
+  storePlatform,
+} from './demo-pages';
 
 /**
  * The chat of a demo shop (docs/design/go-to-market.md → M3), for the operator only: its
@@ -36,13 +43,15 @@ export class ChatDemoService {
       create: { tenantId, allowedOrigins, language: 'sv' },
       update: { allowedOrigins },
     });
+    await this.dropUnwantedPages(tenantId);
     await this.readFailedAgain(tenantId);
+    let sitemap: { pages: string[]; sitemaps: string[] };
     try {
-      const { added } = await this.webPages.addSitemap(
+      sitemap = await this.webPages.sitemapPages(
         tenantId,
         `${origin}/sitemap.xml`,
+        orderDemoSitemaps,
       );
-      return { added, fromSitemap: true };
     } catch (error) {
       // No sitemap (or an empty one): the home page alone
       this.logger.log({
@@ -51,8 +60,15 @@ export class ChatDemoService {
         error: getErrorMessage(error),
       });
       const { added } = await this.webPages.add(tenantId, [`${origin}/`]);
-      return { added, fromSitemap: false };
+      return { added, fromSitemap: false, store: null };
     }
+    const store = await this.searchStore(tenantId, sitemap, allowedOrigins);
+    const picked = pickDemoPages(sitemap.pages);
+    const { added } = await this.webPages.add(
+      tenantId,
+      picked.length ? picked : [`${origin}/`],
+    );
+    return { added, fromSitemap: true, store };
   }
 
   async pages(tenantId: string): Promise<ChatWebPageResponse[]> {
@@ -66,6 +82,36 @@ export class ChatDemoService {
   ): Promise<ChatReplyResponse> {
     await this.demoOrigin(tenantId);
     return this.replies.reply(tenantId, { channel: 'try', ...input });
+  }
+
+  /** Product pages and pages without anything to learn, read before demos chose their pages */
+  private async dropUnwantedPages(tenantId: string): Promise<void> {
+    const pages = await this.prisma.chatWebPage.findMany({
+      where: { tenantId },
+      select: { id: true, url: true },
+    });
+    for (const page of pages.filter((row) => !isDemoPage(row.url))) {
+      await this.webPages.delete(tenantId, page.id);
+    }
+  }
+
+  /**
+   * A Shopify or WooCommerce store's products are searched live while answering (chatbot.md
+   * § 11), on the address its sitemap lists them under
+   */
+  private async searchStore(
+    tenantId: string,
+    sitemap: { pages: string[]; sitemaps: string[] },
+    allowedOrigins: string[],
+  ): Promise<ChatProductPlatform | null> {
+    const platform = storePlatform(sitemap.pages, sitemap.sitemaps);
+    const storeOrigin = new URL(sitemap.pages[0]).origin;
+    if (!platform || !allowedOrigins.includes(storeOrigin)) return null;
+    await this.prisma.chatSettings.update({
+      where: { tenantId },
+      data: { productPlatform: platform, productStore: storeOrigin },
+    });
+    return platform;
   }
 
   /** Pages that could not be read (a redirect refused before, a site down) are read again */

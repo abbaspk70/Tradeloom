@@ -65,10 +65,10 @@ function demosApi(start: Demo[] = [demo()]) {
       const { website } = body as { website: string };
       const made = demo({ name: new URL(website).hostname, website: new URL(website).origin });
       demos = [made, ...demos.filter((row) => row.tenantId !== made.tenantId)];
-      return { body: CreatedDemoSchema.parse({ demo: made, site: { added: 12, fromSitemap: true } }) };
+      return { body: CreatedDemoSchema.parse({ demo: made, site: { added: 12, fromSitemap: true, store: 'shopify' } }) };
     },
     [`GET /owner/demos/${DEMO_ID}/pages`]: () => ({ body: PAGES }),
-    [`POST /owner/demos/${DEMO_ID}/read-site`]: () => ({ body: { added: 0, fromSitemap: true } }),
+    [`POST /owner/demos/${DEMO_ID}/read-site`]: () => ({ body: { added: 0, fromSitemap: true, store: null } }),
     [`POST /owner/demos/${DEMO_ID}/try`]: () => ({ body: ChatReplyResponseSchema.parse({ conversationId: '0b6f0c2a-1d3e-4f5a-8b9c-0d1e2f3a4b5c', reply: 'Ett nytt skärmbyte kostar från 1 495 kr.', messageId: null, handOff: false, booking: false, limit: null }) }),
     [`POST /owner/demos/${DEMO_ID}/hand-over`]: (body) => {
       const { email } = body as { email: string };
@@ -124,7 +124,7 @@ test('New demo checks the address, makes the demo and opens it', async ({ page }
   await expect(dialog.getByLabel('Website')).toHaveAttribute('aria-invalid', 'true');
   await dialog.getByLabel('Website').fill('https://www.exempelfix.se');
   await dialog.getByRole('button', { name: 'Make demo' }).click();
-  await expect(page.getByText('Demo made: reading 12 pages from the sitemap').first()).toBeVisible();
+  await expect(page.getByText('Demo made: reading 12 pages from the sitemap; it searches the Shopify store’s products live').first()).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/owner/demos/${DEMO_ID}$`));
   expect(sent.find((call) => call.route === 'POST /owner/demos')?.body).toEqual({ website: 'https://www.exempelfix.se', name: null });
   expect(problems).toEqual([]);

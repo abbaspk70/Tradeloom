@@ -137,7 +137,7 @@ answer test on their data (paid, with the user's agreement).
     `20261231180000_demo_shops`, never offered, 409 `demoPlanMissing` if deleted); billing-service
     gets `demo_created` and makes its subscription `free` on the Demo plan. chat-service
     (`ChatDemoService`) makes the website and its `www.` twin the chat's Allowed websites (a site
-    redirects one to the other; chat off, Swedish) and reads its sitemap (`/sitemap.xml`, at most 50 pages), else the home page. The demo's screen
+    redirects one to the other; chat off, Swedish) and reads its sitemap (`/sitemap.xml`, at most 50 pages), else the home page. Since 2026-12-31 the 50 pages are the shop's own (the sitemap's pages, collections and posts before its products; product, cart, checkout and account pages and files left out, home page first, then shorter addresses), and for a Shopify or WooCommerce store (found from its sitemap) the live product search (chatbot.md § 11) is switched on, so the bot answers product questions from the store instead of product pages; the first pilot store's 50 slots had gone to old spare-part pages. The demo's screen
     lists the pages with their state, has Try it (the shop's own Try it card on the demo's route)
     and Read the site again (which also reads failed pages again). **Hand over** (an offered plan, the owner's email and name) replaces
     any open invitation with a `team_invite` as Admin and tells billing-service the plan

@@ -1,7 +1,7 @@
 import { CreateDemoSchema, HandOverDemoSchema } from '@tradeloom/contracts';
 import { z } from 'zod';
 import { withContract } from '@/lib/form-contract';
-import type { CreateDemoData, Demo, HandOverDemoData } from '@/types';
+import type { CreateDemoData, Demo, DemoSiteRead, HandOverDemoData } from '@/types';
 
 // The owner area's Demos (docs/design/go-to-market.md → M3): the New demo and Hand over forms on
 // the form pattern, checked by the contracts the gateway checks, and a demo's state
@@ -35,4 +35,11 @@ export function demoState(demo: Pick<Demo, 'demoUntil' | 'handOver'>, now = new 
     return new Date(demo.handOver.expiresAt) > now ? { key: 'handedOver', expiresAt: demo.handOver.expiresAt } : { key: 'handOverExpired' };
   }
   return { key: 'demo', daysLeft: Math.max(0, Math.ceil((new Date(demo.demoUntil).getTime() - now.getTime()) / DAY_MS)) };
+}
+
+const STORE_NAMES = { shopify: 'Shopify', woocommerce: 'WooCommerce' } as const;
+
+/** The toast's ending when the site is an online store whose products the bot now searches live */
+export function storeNote(store: DemoSiteRead['store']): string {
+  return store ? `; it searches the ${STORE_NAMES[store]} store’s products live` : '';
 }

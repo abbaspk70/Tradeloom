@@ -24,7 +24,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { toast } from '@/components/ui/toast';
 import { plansApi } from '@/lib/api';
 import type { ChatWebPage, Demo } from '@/types';
-import { handOverForm, handOverFormSchema, toHandOverRequest, type HandOverForm } from './demo-form';
+import { handOverForm, handOverFormSchema, storeNote, toHandOverRequest, type HandOverForm } from './demo-form';
 import { DemoStateBadge } from './DemoStateBadge';
 import { useDeleteDemo, useDemoPages, useDemoTry, useDemos, useHandOverDemo, useReadDemoSite } from './use-demos';
 
@@ -139,7 +139,7 @@ function DemoPagesCard({ demoId }: { demoId: string }) {
           loading={readSite.isPending}
           onClick={() =>
             readSite.mutate(undefined, {
-              onSuccess: (read) => toast.success(!read.added ? 'No new pages' : read.fromSitemap ? `Reading ${read.added} new pages from the sitemap` : 'Reading the home page'),
+              onSuccess: (read) => toast.success(`${!read.added ? 'No new pages' : read.fromSitemap ? `Reading ${read.added} new pages from the sitemap` : 'Reading the home page'}${storeNote(read.store)}`),
               onError: (error) => toast.error(error instanceof Error ? error.message : 'The site could not be read'),
             })
           }
@@ -147,7 +147,7 @@ function DemoPagesCard({ demoId }: { demoId: string }) {
           <RefreshCw aria-hidden="true" />
           Read the site again
         </Button>
-        <CardDescription>Pages from the website’s sitemap, or its home page. New pages are added; read ones stay.</CardDescription>
+        <CardDescription>The shop’s own pages from the website’s sitemap, or its home page; product, cart and account pages are left out. For a Shopify or WooCommerce store the bot searches its products live.</CardDescription>
       </CardHeader>
       {pages.isError && !list ? (
         <LoadFailed message="The pages could not be loaded" onRetry={() => void pages.refetch()} />

@@ -129,11 +129,28 @@ export class ChatWebPages {
     tenantId: string,
     url: string,
   ): Promise<ChatWebPagesAddedResponse> {
+    const { pages } = await this.sitemapPages(tenantId, url);
+    return this.add(tenantId, pages);
+  }
+
+  /**
+   * The https pages a sitemap lists, and the child sitemaps of an index; `orderChildren`
+   * decides which MAX_CHILD_SITEMAPS children are read first (a demo reads a store's pages
+   * before its products). 400 `sitemapEmpty` without a page.
+   */
+  async sitemapPages(
+    tenantId: string,
+    url: string,
+    orderChildren: (sitemaps: string[]) => string[] = (sitemaps) => sitemaps,
+  ): Promise<{ pages: string[]; sitemaps: string[] }> {
     const allowed = await this.allowedOrigins(tenantId);
     const isAllowed = (origin: string) => allowed.has(origin);
     const sitemap = await this.readSitemap(url, isAllowed);
     const pages = [...sitemap.pages];
-    for (const child of sitemap.sitemaps.slice(0, MAX_CHILD_SITEMAPS)) {
+    for (const child of orderChildren(sitemap.sitemaps).slice(
+      0,
+      MAX_CHILD_SITEMAPS,
+    )) {
       if (pages.length >= MAX_SITEMAP_URLS) break;
       // A child that cannot be read leaves out its pages, not the others'
       const read = await this.readSitemap(child, isAllowed).catch(() => null);
@@ -143,7 +160,7 @@ export class ChatWebPages {
     if (valid.length === 0) {
       throw new BadRequestException(apiError('sitemapEmpty'));
     }
-    return this.add(tenantId, valid);
+    return { pages: valid, sitemaps: sitemap.sitemaps };
   }
 
   /** Ticks or unticks a page: its facts are written or removed in the same transaction */

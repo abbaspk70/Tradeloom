@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/cn';
-import { ChatLoadFailed } from './ChatLoadFailed';
+import { LoadFailed } from '@/components/ui/load-failed';
 import { placeholderList, type SharedFaqRow } from './chat-shared-faq';
 import { useSharedFaqSources } from './use-chat';
 
@@ -28,7 +28,7 @@ export function ChatSharedFaqCard({ features }: { features: readonly TenantFeatu
         <CardDescription>{t('description', { examples: '{price}, {duration}' })}</CardDescription>
       </CardHeader>
       {sources.isError && !sources.data ? (
-        <ChatLoadFailed message={t('loadFailed')} onRetry={() => void sources.refetch()} />
+        <LoadFailed message={t('loadFailed')} onRetry={() => void sources.refetch()} />
       ) : !sources.data ? (
         <Skeleton className="h-24" aria-hidden="true" />
       ) : (

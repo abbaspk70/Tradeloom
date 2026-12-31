@@ -39,6 +39,11 @@ export const newPasswordFormSchema = (m: AuthFormMessages) =>
   withSamePassword(z.object({ password: newPassword(m), confirmPassword: z.string() }), m);
 export type NewPasswordForm = z.infer<ReturnType<typeof newPasswordFormSchema>>;
 
+/** Settings → Security: the current password, then the new one twice */
+export const changePasswordFormSchema = (m: AuthFormMessages) =>
+  withSamePassword(z.object({ currentPassword: z.string().min(1, m.passwordMissing), password: newPassword(m), confirmPassword: z.string() }), m);
+export type ChangePasswordForm = z.infer<ReturnType<typeof changePasswordFormSchema>>;
+
 /** Signup in three steps (dashboard-redesign.md → Directions: B's signup in A's colours) */
 export const SIGNUP_STEPS = ['plan', 'account', 'company'] as const;
 export type SignupStep = (typeof SIGNUP_STEPS)[number];

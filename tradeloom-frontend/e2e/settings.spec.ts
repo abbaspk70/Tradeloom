@@ -1,0 +1,379 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import {
+  BillingRedirectSchema,
+  MessageResponseSchema,
+  ShopBillingSchema,
+  SuccessResponseSchema,
+  TeamInviteSchema,
+  TeamMemberSchema,
+  TeamSchema,
+  UserResponseSchema,
+  type ShopBilling,
+  type TeamInvite,
+  type TeamMember,
+} from '@tradeloom/contracts';
+import { apiErrorBody, fakeApi, type FakeRoute, type FakeShop } from './fake-api';
+
+// Settings, part 1 (docs/design/dashboard-redesign.md → Order, step 4f) against the fake API:
+// the tab in the address and grouped beside the page (a list on a phone), Team and Billing for
+// admins only, Profile, Security, Team and Billing on the new components, and axe in Swedish
+// and English. /settings stays light until its other tabs have moved.
+
+const ADMIN: FakeShop = { user: { role: 'TENANT_ADMIN', features: ['chat'] } };
+const STAFF: FakeShop = { user: { role: 'USER', features: ['chat'], isOwner: false } };
+
+const member = (fields: Partial<TeamMember> & Pick<TeamMember, 'id' | 'firstName' | 'lastName' | 'email' | 'role'>): TeamMember =>
+  TeamMemberSchema.parse({ isOwner: false, lastLoginAt: null, createdAt: '2026-12-01T10:00:00.000Z', ...fields });
+
+const MEMBERS: TeamMember[] = [
+  member({ id: 'user-e2e', firstName: 'Alva', lastName: 'Berg', email: 'person@example.test', role: 'TENANT_ADMIN', isOwner: true, lastLoginAt: '2026-12-30T08:00:00.000Z' }),
+  member({ id: 'member-2', firstName: 'Erik', lastName: 'Holm', email: 'erik@example.test', role: 'USER', lastLoginAt: '2026-12-28T15:00:00.000Z' }),
+];
+
+const invite = (fields: Partial<TeamInvite> & Pick<TeamInvite, 'id' | 'firstName' | 'lastName' | 'email' | 'expiresAt'>): TeamInvite =>
+  TeamInviteSchema.parse({ role: 'USER', sentAt: '2026-12-29T10:00:00.000Z', invitedByUserId: 'user-e2e', createdAt: '2026-12-29T10:00:00.000Z', ...fields });
+
+const INVITES: TeamInvite[] = [
+  invite({ id: 'invite-1', firstName: 'Lisa', lastName: 'Sund', email: 'lisa@example.test', expiresAt: '2099-01-05T10:00:00.000Z' }),
+  invite({ id: 'invite-2', firstName: 'Omar', lastName: 'Nilsson', email: 'omar@example.test', expiresAt: '2026-12-20T10:00:00.000Z' }),
+];
+
+/** The team API over lists the tests change */
+function teamApi() {
+  let members = MEMBERS.map((row) => ({ ...row }));
+  let invites = INVITES.map((row) => ({ ...row }));
+  const routes: Record<string, FakeRoute> = {
+    'GET /team': () => ({ body: TeamSchema.parse({ members, invites }) }),
+    'POST /team/invites': (body) => {
+      const data = body as Pick<TeamInvite, 'firstName' | 'lastName' | 'email' | 'role'>;
+      const added = invite({ id: 'invite-3', ...data, expiresAt: '2099-01-07T10:00:00.000Z' });
+      invites = [...invites, added];
+      return { body: added };
+    },
+    'PUT /team/members/member-2/role': (body) => {
+      members = members.map((row) => (row.id === 'member-2' ? { ...row, role: (body as { role: TeamMember['role'] }).role } : row));
+      return { body: members[1] };
+    },
+    'DELETE /team/members/member-2': () => {
+      members = members.filter((row) => row.id !== 'member-2');
+      return { body: SuccessResponseSchema.parse({ success: true }) };
+    },
+    'POST /team/invites/invite-1/resend': () => ({ body: invites[0] }),
+    'DELETE /team/invites/invite-1': () => {
+      invites = invites.filter((row) => row.id !== 'invite-1');
+      return { body: SuccessResponseSchema.parse({ success: true }) };
+    },
+  };
+  return routes;
+}
+
+const PLANS: ShopBilling['plans'] = [
+  {
+    key: 'chat',
+    name: 'Chat',
+    features: ['chat'],
+    monthlyMessages: 1000,
+    prices: [
+      { currency: 'SEK', interval: 'month', amount: 29900 },
+      { currency: 'SEK', interval: 'year', amount: 299000 },
+    ],
+  },
+  {
+    key: 'chat_pro',
+    name: 'Chat Pro',
+    features: ['chat', 'catalog'],
+    monthlyMessages: 3000,
+    prices: [
+      { currency: 'SEK', interval: 'month', amount: 59900 },
+      { currency: 'SEK', interval: 'year', amount: 599000 },
+    ],
+  },
+];
+
+const TRIAL: ShopBilling = ShopBillingSchema.parse({
+  payments: 'test',
+  plan: { key: 'chat', name: 'Chat' },
+  state: 'trialing',
+  price: null,
+  currentPeriodEnd: null,
+  cancelAtPeriodEnd: false,
+  trialEndsAt: '2027-01-14T10:00:00.000Z',
+  currency: 'SEK',
+  canCheckout: true,
+  canChangePlan: false,
+  canManage: false,
+  plans: PLANS,
+  pack: { messages: 1000, amount: 9900 },
+  canBuyPack: true,
+  packMessagesThisMonth: 0,
+});
+
+const PAYING: ShopBilling = ShopBillingSchema.parse({
+  ...TRIAL,
+  state: 'active',
+  price: { currency: 'SEK', interval: 'month', amount: 29900 },
+  currentPeriodEnd: '2027-01-30T10:00:00.000Z',
+  trialEndsAt: null,
+  canCheckout: false,
+  canChangePlan: true,
+  canManage: true,
+});
+
+/** Billing answering each read with the next state (the last one stays) */
+function billingApi(...states: ShopBilling[]) {
+  let reads = 0;
+  const routes: Record<string, FakeRoute> = {
+    'GET /billing': () => ({ body: states[Math.min(reads++, states.length - 1)] }),
+    'POST /billing/checkout': () => ({ body: BillingRedirectSchema.parse({ url: 'https://checkout.stripe.test/pay' }) }),
+    'PUT /billing/plan': (body) => {
+      const { plan } = body as { plan: string };
+      const chosen = PLANS.find((row) => row.key === plan);
+      return { body: ShopBillingSchema.parse({ ...PAYING, plan: { key: plan, name: chosen?.name ?? plan }, price: chosen?.prices[0] ?? null }) };
+    },
+  };
+  return routes;
+}
+
+const profileApi: Record<string, FakeRoute> = {
+  'PUT /auth/profile': (body) =>
+    ({
+      body: UserResponseSchema.parse({
+        id: 'user-e2e',
+        email: 'person@example.test',
+        firstName: 'Alva',
+        lastName: 'Berg',
+        role: 'TENANT_ADMIN',
+        isOwner: true,
+        isActive: true,
+        lastLoginAt: null,
+        emailVerifiedAt: '2026-12-01T10:00:00.000Z',
+        language: null,
+        createdAt: '2026-12-01T10:00:00.000Z',
+        updatedAt: '2026-12-31T10:00:00.000Z',
+        tenantId: 'tenant-e2e',
+        ...(body as object),
+      }),
+    }),
+  'PUT /auth/password': (body) =>
+    (body as { currentPassword: string }).currentPassword === 'right-password'
+      ? { body: MessageResponseSchema.parse({ message: 'Password changed' }) }
+      : { status: 401, body: apiErrorBody(401, 'wrongCurrentPassword', 'Current password is incorrect') },
+  'POST /auth/me/delete': (body) =>
+    (body as { password: string }).password === 'right-password'
+      ? { body: SuccessResponseSchema.parse({ success: true }) }
+      : { status: 400, body: apiErrorBody(400, 'wrongPassword', 'The password is not right') },
+  // The old Business tab, where Settings opens for a tab the person may not see
+  'GET /business-profile': () => ({ body: null }),
+  // After a 401 the client refreshes the session once and asks again
+  'POST /auth/refresh': () => ({ body: { accessToken: 'e2e-access-2', refreshToken: 'e2e-refresh-2', expiresIn: 900 } }),
+};
+
+async function open(page: Page, path: string, options: { shop?: FakeShop; routes?: Record<string, FakeRoute>; language?: 'sv' | 'en' } = {}) {
+  const problems: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) problems.push(message.text());
+  });
+  page.on('pageerror', (error) => problems.push(error.message));
+  const api = await fakeApi(page, options.shop ?? ADMIN, { ...profileApi, ...teamApi(), ...billingApi(TRIAL), ...options.routes });
+  await page.context().addCookies([{ name: 'tl_lang', value: options.language ?? 'sv', url: 'http://127.0.0.1:4010' }]);
+  await page.goto(path);
+  await expect(page.locator('h1')).toBeVisible();
+  return { problems, sent: api.sent };
+}
+
+async function expectNoAxeViolations(page: Page, include = '#main') {
+  const { violations } = await new AxeBuilder({ page }).include(include).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([]);
+}
+
+/** Opens a tab: from the list beside the page on a computer, from the section list on a phone */
+async function chooseTab(page: Page, isMobile: boolean, name: string) {
+  if (isMobile) {
+    await page.getByRole('combobox', { name: 'Del' }).click();
+    await page.getByRole('option', { name, exact: true }).click();
+  } else {
+    await page.getByRole('navigation', { name: 'Inställningarnas delar' }).getByRole('tab', { name, exact: true }).click();
+  }
+}
+
+const toast = (page: Page, text: string) => page.getByRole('status').filter({ hasText: text });
+const visible = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).filter({ visible: true });
+
+test('the tab is in the address, the groups beside the page, and a tab keeps its unsaved changes', async ({ page, isMobile }) => {
+  const { problems } = await open(page, '/settings?tab=profile');
+  await expect(page.getByRole('heading', { name: 'Din profil' })).toBeVisible();
+  if (!isMobile) {
+    const nav = page.getByRole('navigation', { name: 'Inställningarnas delar' });
+    await expect(nav.getByRole('tablist', { name: 'Ditt företag' }).getByRole('tab')).toHaveText([
+      'Företagsprofil',
+      'Platser',
+      'E-postmallar',
+      'Riktlinjer för innehåll',
+      'Bildlagring',
+      'Team',
+      'Abonnemang',
+    ]);
+    await expect(nav.getByRole('tablist', { name: 'Ditt konto' }).getByRole('tab')).toHaveText(['Profil', 'Säkerhet', 'API-nycklar']);
+    await expect(nav.getByRole('tab', { name: 'Profil', exact: true })).toHaveAttribute('aria-selected', 'true');
+  }
+
+  await page.getByLabel('Förnamn').fill('Alvina');
+  await expect(page.getByText('Du har ändringar som inte är sparade.')).toBeVisible();
+  await chooseTab(page, isMobile, 'Team');
+  await expect(page).toHaveURL(/\/settings\?tab=team$/);
+  await expect(page.getByRole('heading', { name: 'Team', exact: true })).toBeVisible();
+  await chooseTab(page, isMobile, 'Profil');
+  await expect(page.getByLabel('Förnamn')).toHaveValue('Alvina');
+  expect(problems).toEqual([]);
+});
+
+test('Staff have no Team or Billing: the address opens Business instead', async ({ page, isMobile }) => {
+  await open(page, '/settings?tab=billing', { shop: STAFF });
+  await expect(page.getByRole('heading', { name: 'Abonnemang' })).toHaveCount(0);
+  if (isMobile) {
+    await page.getByRole('combobox', { name: 'Del' }).click();
+    await expect(page.getByRole('option')).toHaveText(['Företagsprofil', 'Platser', 'E-postmallar', 'Riktlinjer för innehåll', 'Bildlagring', 'Profil', 'Säkerhet', 'Anslutna appar']);
+  } else {
+    const nav = page.getByRole('navigation', { name: 'Inställningarnas delar' });
+    await expect(nav.getByRole('tab', { name: 'Företagsprofil' })).toHaveAttribute('aria-selected', 'true');
+    await expect(nav.getByRole('tab', { name: 'Team' })).toHaveCount(0);
+    await expect(nav.getByRole('tab', { name: 'Anslutna appar' })).toBeVisible();
+  }
+});
+
+test('Profile saves the name, and the menu shows it', async ({ page }) => {
+  const { sent } = await open(page, '/settings?tab=profile');
+  await page.getByLabel('E-postadress').fill('inte en adress');
+  await page.getByRole('button', { name: 'Spara' }).click();
+  await expect(page.getByLabel('E-postadress')).toHaveAttribute('aria-invalid', 'true');
+  expect(sent.filter((request) => request.route === 'PUT /auth/profile')).toEqual([]);
+
+  await page.getByLabel('E-postadress').fill('person@example.test');
+  await page.getByLabel('Förnamn').fill('Alvina');
+  await page.getByRole('button', { name: 'Spara' }).click();
+  await expect(toast(page, 'Din profil är sparad.')).toBeVisible();
+  expect(sent.find((request) => request.route === 'PUT /auth/profile')?.body).toEqual({ firstName: 'Alvina', lastName: 'Berg', email: 'person@example.test' });
+  await expect(page.getByText('Du har ändringar som inte är sparade.')).toHaveCount(0);
+});
+
+test('the owner cannot delete their account here; Staff can, with their password', async ({ page }) => {
+  await open(page, '/settings?tab=profile');
+  await expect(page.getByText('Du registrerade företaget, så ditt konto försvinner tillsammans med företaget.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ta bort mitt konto' })).toHaveCount(0);
+
+  await page.context().clearCookies();
+  const other = await page.context().newPage();
+  await open(other, '/settings?tab=profile', { shop: STAFF });
+  await other.getByRole('button', { name: 'Ta bort mitt konto' }).click();
+  const question = other.getByRole('alertdialog', { name: 'Ta bort ditt konto?' });
+  await question.getByLabel('Lösenord').fill('wrong');
+  await question.getByRole('button', { name: 'Ta bort mitt konto för gott' }).click();
+  await expect(question.getByText('Lösenordet är fel')).toBeVisible();
+  await question.getByLabel('Lösenord').fill('right-password');
+  await question.getByRole('button', { name: 'Ta bort mitt konto för gott' }).click();
+  await expect(other).toHaveURL(/\/login$/);
+});
+
+test('Security checks the new password, shows a wrong current one and keeps the session', async ({ page }) => {
+  const { sent } = await open(page, '/settings?tab=security');
+  await page.getByRole('button', { name: 'Byt lösenord' }).click();
+  await expect(page.getByText('Skriv ditt lösenord')).toBeVisible();
+  await page.getByLabel('Nuvarande lösenord').fill('wrong');
+  await page.getByLabel('Nytt lösenord', { exact: true }).fill('a-long-new-password');
+  await page.getByLabel('Nytt lösenord igen').fill('another-password');
+  await page.getByRole('button', { name: 'Byt lösenord' }).click();
+  await expect(page.getByText('Lösenorden är inte likadana')).toBeVisible();
+  expect(sent.filter((request) => request.route === 'PUT /auth/password')).toEqual([]);
+
+  await page.getByLabel('Nytt lösenord igen').fill('a-long-new-password');
+  await page.getByRole('button', { name: 'Byt lösenord' }).click();
+  await expect(page.getByText('Det nuvarande lösenordet är fel')).toBeVisible();
+  await expect(page).toHaveURL(/\/settings\?tab=security$/);
+
+  await page.getByLabel('Nuvarande lösenord').fill('right-password');
+  await page.getByRole('button', { name: 'Byt lösenord' }).click();
+  await expect(toast(page, 'Ditt lösenord är bytt.')).toBeVisible();
+  await expect(page.getByLabel('Nuvarande lösenord')).toHaveValue('');
+  expect(sent.filter((request) => request.route === 'PUT /auth/password').at(-1)?.body).toEqual({ currentPassword: 'right-password', newPassword: 'a-long-new-password' });
+});
+
+test('Team: invite, change a role, remove, send again and cancel an invitation', async ({ page }) => {
+  const { problems, sent } = await open(page, '/settings?tab=team');
+  await expect(page.getByText('Ägare (Administratör)')).toBeVisible();
+  await expect(page.getByText('Utgången')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Bjud in' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Bjud in en teammedlem' });
+  await dialog.getByLabel('Förnamn').fill('Maja');
+  await dialog.getByLabel('Efternamn').fill('Lund');
+  await dialog.getByLabel('E-postadress').fill('maja@example.test');
+  await dialog.getByRole('radio', { name: /Administratör/ }).check();
+  await dialog.getByRole('button', { name: 'Skicka inbjudan' }).click();
+  await expect(toast(page, 'Inbjudan skickad till maja@example.test. Länken fungerar i 7 dagar.')).toBeVisible();
+  expect(sent.find((request) => request.route === 'POST /team/invites')?.body).toEqual({ firstName: 'Maja', lastName: 'Lund', email: 'maja@example.test', role: 'TENANT_ADMIN' });
+  await expect(page.getByText('Maja Lund')).toBeVisible();
+
+  await page.getByRole('combobox', { name: 'Roll för Erik Holm' }).click();
+  await page.getByRole('option', { name: 'Administratör' }).click();
+  await expect(toast(page, 'Erik är nu Administratör.')).toBeVisible();
+
+  await visible(page, 'Skicka igen till lisa@example.test').click();
+  await expect(toast(page, 'Inbjudan skickades igen till lisa@example.test.')).toBeVisible();
+
+  await visible(page, 'Avbryt inbjudan till lisa@example.test').click();
+  await page.getByRole('alertdialog', { name: 'Avbryta inbjudan?' }).getByRole('button', { name: 'Avbryt', exact: true }).last().click();
+  await expect(toast(page, 'Inbjudan avbröts.')).toBeVisible();
+  await expect(page.locator('#main table').getByText('Lisa Sund')).toHaveCount(0);
+
+  await visible(page, 'Ta bort Erik Holm').click();
+  const question = page.getByRole('alertdialog', { name: 'Ta bort personen?' });
+  await expect(question.getByText('Ta bort Erik Holm? Personen loggas ut direkt')).toBeVisible();
+  await question.getByRole('button', { name: 'Ta bort' }).click();
+  await expect(toast(page, 'Erik Holm togs bort.')).toBeVisible();
+  await expect(page.locator('#main table').getByText('Erik Holm')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test('Billing in a trial: choosing a plan goes to Stripe Checkout', async ({ page }) => {
+  const { sent } = await open(page, '/settings?tab=billing');
+  await expect(page.getByText('Testläge', { exact: true })).toBeVisible();
+  await page.getByRole('radio', { name: 'Per år' }).click();
+  await page.route('https://checkout.stripe.test/**', (route) => route.fulfill({ contentType: 'text/html', body: '<title>Stripe</title>' }));
+  await page.getByRole('button', { name: 'Välj Chat Pro' }).click();
+  await expect(page).toHaveURL('https://checkout.stripe.test/pay');
+  expect(sent.find((request) => request.route === 'POST /billing/checkout')?.body).toEqual({ plan: 'chat_pro', interval: 'year' });
+});
+
+test('Billing back from Stripe reads again until the payment is confirmed', async ({ page }) => {
+  await open(page, '/settings?tab=billing&checkout=done', { routes: billingApi(TRIAL, TRIAL, PAYING) });
+  await expect(page.getByText('Tack! Stripe bekräftar din betalning…')).toBeVisible();
+  await expect(page.getByText('Din betalning är bekräftad.')).toBeVisible({ timeout: 10_000 });
+});
+
+test('Billing for a paying shop asks before switching plan', async ({ page }) => {
+  const { sent } = await open(page, '/settings?tab=billing', { routes: billingApi(PAYING) });
+  await expect(page.getByRole('button', { name: 'Hantera betalning' })).toBeVisible();
+  await page.getByRole('button', { name: 'Byt Chat Pro' }).click();
+  const question = page.getByRole('alertdialog', { name: 'Byt paket' });
+  await expect(question.getByText(/Byta från Chat till Chat Pro/)).toBeVisible();
+  await question.getByRole('button', { name: 'Avbryt' }).click();
+  expect(sent.filter((request) => request.route === 'PUT /billing/plan')).toEqual([]);
+
+  await page.getByRole('button', { name: 'Byt Chat Pro' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Byt paket' }).click();
+  await expect(toast(page, 'Ditt paket är nu Chat Pro.')).toBeVisible();
+  expect(sent.find((request) => request.route === 'PUT /billing/plan')?.body).toEqual({ plan: 'chat_pro', interval: 'month' });
+});
+
+for (const language of ['sv', 'en'] as const) {
+  for (const tab of ['profile', 'security', 'team', 'billing'] as const) {
+    test(`Settings → ${tab} passes axe, ${language}`, async ({ page }) => {
+      const { problems } = await open(page, `/settings?tab=${tab}`, { language, routes: tab === 'billing' ? billingApi(PAYING) : {} });
+      await expect(page.locator('#main [role=tabpanel]:not([hidden]) [data-slot=card]').first()).toBeVisible();
+      await expect(page.locator('#main [aria-hidden=true][data-slot=skeleton]')).toHaveCount(0);
+      await expectNoAxeViolations(page);
+      expect(problems).toEqual([]);
+    });
+  }
+}

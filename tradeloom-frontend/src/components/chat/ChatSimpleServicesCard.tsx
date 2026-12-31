@@ -22,9 +22,9 @@ import { businessProfileApi } from '@/lib/api';
 import { downloadCSV, generateCSV } from '@/lib/csv';
 import { useTenantApi } from '@/lib/query/use-tenant-api';
 import type { ChatSimpleService } from '@/types';
-import { ChatLoadFailed } from './ChatLoadFailed';
+import { LoadFailed } from '@/components/ui/load-failed';
 import { ChatSimpleServicesImportDialog } from './ChatSimpleServicesImportDialog';
-import { ConfirmRemove } from './ConfirmRemove';
+import { ConfirmRemove } from '@/components/ui/confirm-remove';
 import { EMPTY_SIMPLE_SERVICE, byCategory, simplePrice, simpleServiceData, simpleServiceFormSchema, toSimpleServiceForm, type SimpleServiceForm } from './chat-simple-service';
 import { simpleServiceCsv } from './simple-service-csv';
 import { useDeleteSimpleService, useSaveSimpleService, useSimpleServices } from './use-chat';
@@ -84,7 +84,7 @@ export function ChatSimpleServicesCard() {
       </CardHeader>
 
       {services.isError && !list ? (
-        <ChatLoadFailed message={t('loadFailed')} onRetry={() => void services.refetch()} />
+        <LoadFailed message={t('loadFailed')} onRetry={() => void services.refetch()} />
       ) : !list ? (
         <Skeleton className="h-24" aria-hidden="true" />
       ) : list.length === 0 ? (

@@ -305,6 +305,12 @@
     "USER": "Personal"
   },
   "profile": {
+    "appearanceTitle": "Språk och utseende",
+    "appearanceText": "Hur {brand} ser ut för dig",
+    "theme": "Utseende",
+    "themeText": "Sparas i den här webbläsaren. Skärmar som inte har fått den nya designen än är ljusa tills vidare.",
+    "emailHint": "Du loggar in med den, och {brand}s mejl till dig skickas dit.",
+    "unsaved": "Du har ändringar som inte är sparade.",
     "title": "Din profil",
     "text": "Ditt namn och din e-postadress",
     "firstName": "Förnamn",
@@ -496,6 +502,7 @@
     "noOptions": "Inga alternativ",
     "noMatches": "Inga träffar",
     "loading": "Laddar…",
+    "tryAgain": "Försök igen",
     "optional": "valfritt",
     "notifications": "Aviseringar",
     "theme": {
@@ -3186,6 +3193,9 @@
     "title": "Inställningar",
     "description": "Ditt företags inställningar och ditt eget konto",
     "yourAccount": "Ditt konto",
+    "yourShop": "Ditt företag",
+    "section": "Del",
+    "sections": "Inställningarnas delar",
     "tabs": {
       "business": "Företagsprofil",
       "locations": "Platser",
@@ -3262,6 +3272,13 @@
       "active": "Aktiv (visas för kunderna)"
     },
     "team": {
+      "never": "Aldrig",
+      "removeNamed": "Ta bort {name}",
+      "removeTitle": "Ta bort personen?",
+      "cancelTitle": "Avbryta inbjudan?",
+      "cancelInviteTo": "Avbryt inbjudan till {email}",
+      "sendAgainTo": "Skicka igen till {email}",
+      "invitationsDescription": "Inbjudna som inte har loggat in än. En länk fungerar i {days} dagar.",
       "loadFailed": "Teamet kunde inte laddas",
       "roleChanged": "{name} är nu {role}.",
       "roleFailed": "Rollen kunde inte ändras",
@@ -3301,6 +3318,9 @@
       "sendInvitation": "Skicka inbjudan"
     },
     "billing": {
+      "testBadge": "Testläge",
+      "payEvery": "Betala",
+      "changed": "Ditt paket är nu {plan}.",
       "loadFailed": "Abonnemanget kunde inte laddas",
       "stripeFailed": "Stripe kunde inte öppnas",
       "changeFailed": "Paketet kunde inte bytas",
@@ -3498,6 +3518,7 @@
       "create": "Skapa nyckel"
     },
     "myData": {
+      "deleteQuestion": "Ta bort ditt konto?",
       "downloadFailed": "Dina uppgifter kunde inte laddas ner",
       "deleteFailed": "Ditt konto kunde inte tas bort",
       "title": "Dina uppgifter",

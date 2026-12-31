@@ -18,8 +18,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
 import type { ChatWebPage, ChatWebPagesAdded } from '@/types';
-import { ChatLoadFailed } from './ChatLoadFailed';
-import { ConfirmRemove } from './ConfirmRemove';
+import { LoadFailed } from '@/components/ui/load-failed';
+import { ConfirmRemove } from '@/components/ui/confirm-remove';
 import { pageAddresses, pageStatus, type PageStatus } from './chat-web-page';
 import { useAddSitemap, useAddWebPages, useChangeWebPage, useChatWebPages } from './use-chat';
 
@@ -54,7 +54,7 @@ export function ChatWebPagesCard() {
       {outcome && <OutcomeNote outcome={outcome} />}
 
       {pages.isError && !pages.data ? (
-        <ChatLoadFailed message={t('loadFailed')} onRetry={() => void pages.refetch()} />
+        <LoadFailed message={t('loadFailed')} onRetry={() => void pages.refetch()} />
       ) : !pages.data ? (
         <Skeleton className="h-24" aria-hidden="true" />
       ) : pages.data.length === 0 ? (

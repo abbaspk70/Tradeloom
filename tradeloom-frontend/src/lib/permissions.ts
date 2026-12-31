@@ -23,6 +23,8 @@ interface Rule {
 const RULES = {
   'dashboard.view': { roles: 'everyone' },
   'settings.view': { roles: 'everyone' },
+  // The shop's own settings: its emails, content guidelines and every API token (Staff read them, and see their own tokens)
+  'settings.edit': { roles: 'admins' },
   'leads.view': { roles: 'everyone', features: ['chat'] },
   'chat.manage': { roles: 'admins', features: ['chat'] },
   'conversations.view': { roles: 'admins', features: ['chat'] },

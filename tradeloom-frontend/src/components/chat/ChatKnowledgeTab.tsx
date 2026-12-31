@@ -12,7 +12,7 @@ import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/ca
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from '@/components/ui/toast';
-import { ChatLoadFailed } from './ChatLoadFailed';
+import { LoadFailed } from '@/components/ui/load-failed';
 import { ChatQuestionsCard } from './ChatQuestionsCard';
 import { ChatSharedFaqCard } from './ChatSharedFaqCard';
 import { ChatSimpleServicesCard } from './ChatSimpleServicesCard';
@@ -64,7 +64,7 @@ function KnowledgeSummary({ features }: { features: readonly TenantFeature[] }) 
   const rebuild = useRebuildKnowledge();
   const [queued, setQueued] = useState(false);
 
-  if (knowledge.isError && !knowledge.data) return <ChatLoadFailed message={t('loadFailed')} onRetry={() => void knowledge.refetch()} />;
+  if (knowledge.isError && !knowledge.data) return <LoadFailed message={t('loadFailed')} onRetry={() => void knowledge.refetch()} />;
   if (!knowledge.data) return <Skeleton className="h-96" aria-hidden="true" />;
   const summary = knowledge.data;
 

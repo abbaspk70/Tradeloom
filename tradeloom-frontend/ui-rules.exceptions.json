@@ -116,11 +116,6 @@
       "button": 9,
       "colour": 37
     },
-    "src/app/(dashboard)/settings/page.tsx": {
-      "field": 6,
-      "button": 1,
-      "colour": 42
-    },
     "src/app/(dashboard)/trade-in/page.tsx": {
       "button": 2,
       "colour": 11
@@ -392,10 +387,6 @@
       "table": 1,
       "colour": 39
     },
-    "src/components/settings/BillingTab.tsx": {
-      "button": 1,
-      "colour": 32
-    },
     "src/components/settings/BusinessProfileForm.tsx": {
       "field": 7,
       "colour": 24
@@ -413,23 +404,10 @@
       "field": 2,
       "colour": 9
     },
-    "src/components/settings/LanguageCard.tsx": {
-      "field": 1,
-      "colour": 4
-    },
     "src/components/settings/LocationsTab.tsx": {
       "field": 5,
       "button": 2,
       "colour": 27
-    },
-    "src/components/settings/MyDataCard.tsx": {
-      "field": 1,
-      "colour": 10
-    },
-    "src/components/settings/TeamTab.tsx": {
-      "field": 5,
-      "table": 2,
-      "colour": 38
     },
     "src/components/trade-in/BasePricesTab.tsx": {
       "field": 2,

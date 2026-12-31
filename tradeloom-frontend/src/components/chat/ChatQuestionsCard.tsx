@@ -16,8 +16,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { toast } from '@/components/ui/toast';
 import type { ChatQuestion } from '@/types';
-import { ChatLoadFailed } from './ChatLoadFailed';
-import { ConfirmRemove } from './ConfirmRemove';
+import { LoadFailed } from '@/components/ui/load-failed';
+import { ConfirmRemove } from '@/components/ui/confirm-remove';
 import { questionFormSchema, type QuestionForm } from './chat-question-form';
 import { starterQuestions } from './chat-question-starters';
 import { useChatQuestions, useChatSettings, useDeleteChatQuestion, useSaveChatQuestion } from './use-chat';
@@ -56,7 +56,7 @@ export function ChatQuestionsCard() {
       </CardHeader>
 
       {questions.isError && !list ? (
-        <ChatLoadFailed message={t('loadFailed')} onRetry={() => void questions.refetch()} />
+        <LoadFailed message={t('loadFailed')} onRetry={() => void questions.refetch()} />
       ) : !list ? (
         <Skeleton className="h-24" aria-hidden="true" />
       ) : list.length === 0 ? (

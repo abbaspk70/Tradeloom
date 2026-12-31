@@ -91,7 +91,7 @@ Colours are only the theme's names, as Tailwind classes (`bg-background`, `text-
 ## 8. Overlays
 
 - `Dialog`: a short form or a choice that blocks the page (at most about six fields).
-- `AlertDialog`: confirming something that cannot be undone. Its button repeats the action ("Ta bort tjänsten"), the cancel button is the default focus, and a delete with consequences lists them (`useConfirmDeleteWithImpact`).
+- `AlertDialog`: confirming something that cannot be undone. Its button repeats the action ("Ta bort tjänsten"), the cancel button is the default focus, and a delete with consequences lists them (`useConfirmDeleteWithImpact`). A Remove button in a list or card is `ConfirmRemove` (`components/ui/confirm-remove`: the question, then a toast).
 - `Sheet`: a record's details or a longer form beside the list (a lead, a conversation), the list kept in view on a computer; full height on a phone.
 - `Popover`, `DropdownMenu`, `Tooltip` for small things. A tooltip never holds the only copy of information.
 - Every overlay closes on Escape and its close button, traps focus, returns focus to what opened it and has a title (Radix does this when the component is used as built).
@@ -101,7 +101,7 @@ Colours are only the theme's names, as Tailwind classes (`bg-background`, `text-
 
 - **Loading:** a first load shows `Skeleton`s in the shape of what comes; a reload keeps the old data in view (TanStack Query) with a quiet indicator. No page shows only a spinner. A button's own work shows on the button.
 - **Empty:** says what would be here and offers the action that fills it ("Inga förfrågningar än. De kommer när en besökare lämnar sina uppgifter i chatten." with a link to the chat's setup); a filtered list that is empty offers to clear the filters.
-- **Error:** says what failed and what to do, with Try again where trying again can help; in the reader's language (`apiErrors.<code>`); never a raw message from a library. A screen that cannot load keeps the frame and its menu.
+- **Error:** says what failed and what to do, with Try again where trying again can help; in the reader's language (`apiErrors.<code>`); never a raw message from a library. A screen that cannot load keeps the frame and its menu. A part of a screen whose read failed shows `LoadFailed` (`components/ui/load-failed`: its message and Try again).
 
 ## 10. Data, permissions and the menu
 

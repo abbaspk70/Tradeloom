@@ -25,7 +25,7 @@ import { chatSettingsForm, chatSettingsSchema, storeFor, toChatSettingsRequest, 
 import { monthLabel } from './chat-usage';
 import { UsageMeter } from './UsageMeter';
 import { ChatSection } from './ChatSection';
-import { ChatLoadFailed } from './ChatLoadFailed';
+import { LoadFailed } from '@/components/ui/load-failed';
 import { useChatSettings, useChatUsage, useSaveChatSettings } from './use-chat';
 
 // The contract's limits, shown as the fields' maxLength
@@ -41,7 +41,7 @@ export function ChatSettingsTab() {
   const t = useTranslations('chat');
   const settings = useChatSettings();
   if (settings.isError && !settings.data) {
-    return <ChatLoadFailed message={t('settings.loadFailed')} onRetry={() => void settings.refetch()} />;
+    return <LoadFailed message={t('settings.loadFailed')} onRetry={() => void settings.refetch()} />;
   }
   if (!settings.data) {
     return (

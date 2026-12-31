@@ -12,9 +12,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import { Button } from '@/components/ui/button';
-import { toast } from '@/components/ui/toast';
+} from './alert-dialog';
+import { Button } from './button';
+import { toast } from './toast';
 
 interface ConfirmRemoveProps {
   /** The button's text, also the confirming one */
@@ -30,7 +30,7 @@ interface ConfirmRemoveProps {
   disabled?: boolean;
 }
 
-/** Remove through a question (ui-rules.md → 8): one row of a Knowledge card */
+/** Remove through a question (ui-rules.md → 8): a row's Remove, Cancel or Revoke; the question closes when it is done */
 export function ConfirmRemove({ label, ariaLabel, title, description, onConfirm, done, failed, disabled }: ConfirmRemoveProps) {
   const t = useTranslations('common');
   const [open, setOpen] = useState(false);

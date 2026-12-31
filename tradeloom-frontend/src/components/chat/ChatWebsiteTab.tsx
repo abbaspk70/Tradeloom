@@ -26,7 +26,7 @@ import { toast } from '@/components/ui/toast';
 import { API_URL } from '@/lib/api';
 import { chatSnippet } from '@/lib/chat-snippet';
 import type { ChatKey } from '@/types';
-import { ChatLoadFailed } from './ChatLoadFailed';
+import { LoadFailed } from '@/components/ui/load-failed';
 import { useChangeChatKey, useChatKeys } from './use-chat';
 
 /**
@@ -40,7 +40,7 @@ export function ChatWebsiteTab() {
   const change = useChangeChatKey();
 
   if (keys.isError && !keys.data) {
-    return <ChatLoadFailed message={t('website.loadFailed')} onRetry={() => void keys.refetch()} />;
+    return <LoadFailed message={t('website.loadFailed')} onRetry={() => void keys.refetch()} />;
   }
   if (!keys.data) {
     return (

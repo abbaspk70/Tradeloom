@@ -27,6 +27,15 @@ describe('can', () => {
     expect(can({ role: 'USER', features: ['trade_in'] }, 'drafts.view')).toBe(true);
   });
 
+  it('settings: everyone sees them; the shop’s settings, team and billing are for admins (gateway: ADMIN_ROLES)', () => {
+    expect(can(chatStaff, 'settings.view')).toBe(true);
+    expect(can(chatStaff, 'settings.edit')).toBe(false);
+    expect(can(chatStaff, 'team.manage')).toBe(false);
+    expect(can(chatStaff, 'billing.manage')).toBe(false);
+    expect(can(chatAdmin, 'settings.edit')).toBe(true);
+    expect(can(chatAdmin, 'team.manage')).toBe(true);
+  });
+
   it('the owner area is the platform owner’s only; the platform owner is also an admin', () => {
     expect(can(owner, 'owner.view')).toBe(true);
     expect(can(chatAdmin, 'owner.view')).toBe(false);

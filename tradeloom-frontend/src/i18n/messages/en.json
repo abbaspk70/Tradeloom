@@ -305,6 +305,12 @@
     "USER": "Staff"
   },
   "profile": {
+    "appearanceTitle": "Language and appearance",
+    "appearanceText": "How {brand} looks for you",
+    "theme": "Appearance",
+    "themeText": "Saved in this browser. Screens not yet in the new design stay light for now.",
+    "emailHint": "You sign in with it, and {brand}’s emails to you go there.",
+    "unsaved": "You have unsaved changes.",
     "title": "Your profile",
     "text": "Your name and email address",
     "firstName": "First name",
@@ -496,6 +502,7 @@
     "noOptions": "No options available",
     "noMatches": "No matches found",
     "loading": "Loading…",
+    "tryAgain": "Try again",
     "optional": "optional",
     "notifications": "Notifications",
     "theme": {
@@ -3186,6 +3193,9 @@
     "title": "Settings",
     "description": "Your shop’s settings and your own account",
     "yourAccount": "Your account",
+    "yourShop": "Your shop",
+    "section": "Section",
+    "sections": "Settings sections",
     "tabs": {
       "business": "Business",
       "locations": "Locations",
@@ -3262,6 +3272,13 @@
       "active": "Active (shown to customers)"
     },
     "team": {
+      "never": "Never",
+      "removeNamed": "Remove {name}",
+      "removeTitle": "Remove this person?",
+      "cancelTitle": "Cancel the invitation?",
+      "cancelInviteTo": "Cancel the invitation to {email}",
+      "sendAgainTo": "Send again to {email}",
+      "invitationsDescription": "Invited people who have not signed in yet. A link works for {days} days.",
       "loadFailed": "The team could not be loaded",
       "roleChanged": "{name} is now {role}.",
       "roleFailed": "The role could not be changed",
@@ -3301,6 +3318,9 @@
       "sendInvitation": "Send invitation"
     },
     "billing": {
+      "testBadge": "Test mode",
+      "payEvery": "Pay",
+      "changed": "Your plan is now {plan}.",
       "loadFailed": "Billing could not be loaded",
       "stripeFailed": "Stripe could not be opened",
       "changeFailed": "The plan could not be changed",
@@ -3498,6 +3518,7 @@
       "create": "Create token"
     },
     "myData": {
+      "deleteQuestion": "Delete your account?",
       "downloadFailed": "Could not download your data",
       "deleteFailed": "Could not delete your account",
       "title": "Your data",

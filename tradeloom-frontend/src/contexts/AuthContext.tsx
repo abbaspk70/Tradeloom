@@ -17,6 +17,8 @@ interface AuthContextType {
   /** Accepts a team invitation (its link's token) and signs the new member in */
   acceptInvite: (token: string, password: string) => Promise<void>;
   logout: () => void;
+  /** Reads the signed-in person again (after they changed their own name or email) */
+  refreshUser: () => Promise<void>;
   getToken: () => string | null;
   getTenantId: () => string | null;
 }
@@ -128,6 +130,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push('/dashboard');
   };
 
+  const refreshUser = useCallback(() => {
+    const token = getToken();
+    return token ? fetchUser(token) : Promise.resolve();
+  }, [getToken, fetchUser]);
+
   const logout = () => {
     clearTokens();
     setUser(null);
@@ -144,6 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signup,
         acceptInvite,
         logout,
+        refreshUser,
         getToken,
         getTenantId,
       }}

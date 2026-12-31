@@ -2,6 +2,7 @@ import { PASSWORD_MIN_LENGTH } from '@tradeloom/contracts';
 import { describe, expect, it } from 'vitest';
 import {
   EMPTY_SIGNUP_ACCOUNT,
+  changePasswordFormSchema,
   loginFormSchema,
   newPasswordFormSchema,
   signupAccountFormSchema,
@@ -35,6 +36,13 @@ describe('the sign-in forms', () => {
     expect(errors(newPasswordFormSchema(M).safeParse({ password: short, confirmPassword: short }))).toEqual({ password: 'too short' });
     const long = 'x'.repeat(PASSWORD_MIN_LENGTH);
     expect(errors(newPasswordFormSchema(M).safeParse({ password: long, confirmPassword: `${long}y` }))).toEqual({ confirmPassword: 'differ' });
+  });
+
+  it('a change of password needs the current one and the new one twice', () => {
+    const long = 'x'.repeat(PASSWORD_MIN_LENGTH);
+    expect(errors(changePasswordFormSchema(M).safeParse({ currentPassword: '', password: long, confirmPassword: long }))).toEqual({ currentPassword: 'password missing' });
+    expect(errors(changePasswordFormSchema(M).safeParse({ currentPassword: 'old', password: long, confirmPassword: 'y' }))).toEqual({ confirmPassword: 'differ' });
+    expect(changePasswordFormSchema(M).safeParse({ currentPassword: 'old', password: long, confirmPassword: long }).success).toBe(true);
   });
 
   it('the account step names each missing field', () => {

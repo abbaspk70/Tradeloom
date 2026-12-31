@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ShopBilling } from '@/types';
 import {
+  afterStripe,
   billingDate,
+  CONFIRM_READS,
   billingStatus,
   isCurrentChoice,
   packOffer,
@@ -119,5 +121,18 @@ describe('the yearly price', () => {
   it('gives a plan’s price in the currency and interval', () => {
     expect(planAmount(prices(49500, 495000), 'SEK', 'year', sv)).toBe('4 950 kr');
     expect(planAmount(prices(49500, 495000), 'EUR', 'month', en)).toBeNull();
+  });
+});
+
+describe('afterStripe', () => {
+  it('waits for the webhook, then says it has not arrived after the last read', () => {
+    expect(afterStripe({ canChangePlan: false, packMessagesThisMonth: 0 }, 'checkout', 1)).toBe('confirming');
+    expect(afterStripe({ canChangePlan: true, packMessagesThisMonth: 0 }, 'checkout', 3)).toBe('confirmed');
+    expect(afterStripe({ canChangePlan: false, packMessagesThisMonth: 0 }, 'checkout', CONFIRM_READS + 1)).toBe('notConfirmed');
+  });
+
+  it('a pack has arrived once the month has extra messages, whatever the plan', () => {
+    expect(afterStripe({ canChangePlan: true, packMessagesThisMonth: 0 }, 'pack', 1)).toBe('confirming');
+    expect(afterStripe({ canChangePlan: true, packMessagesThisMonth: 1000 }, 'pack', 1)).toBe('confirmed');
   });
 });

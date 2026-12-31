@@ -104,3 +104,20 @@ export function planAmount(
   const price = prices.find((p) => p.currency === currency && p.interval === interval);
   return price ? formatAmount(price.amount, currency, locale) : null;
 }
+
+/** What Stripe sent the admin back from: a plan's Checkout or a pack's */
+export type StripeReturn = 'checkout' | 'pack';
+export type StripeReturnState = 'confirming' | 'confirmed' | 'notConfirmed';
+/** How many times the tab reads billing again before it says the payment has not arrived yet */
+export const CONFIRM_READS = 10;
+
+/**
+ * After Stripe's page: whether the payment has arrived (Stripe's webhook marks it paid a few
+ * seconds later; a pack has arrived once this month has extra messages), else whether the
+ * tab is still waiting after `reads` reads
+ */
+export function afterStripe(billing: Pick<ShopBilling, 'canChangePlan' | 'packMessagesThisMonth'>, from: StripeReturn, reads: number): StripeReturnState {
+  const arrived = from === 'pack' ? billing.packMessagesThisMonth > 0 : billing.canChangePlan;
+  if (arrived) return 'confirmed';
+  return reads > CONFIRM_READS ? 'notConfirmed' : 'confirming';
+}

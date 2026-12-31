@@ -1,0 +1,102 @@
+/*
+ * The product's theme (docs/design/ui-rules.md → 2. Theme colours): every colour a light and a
+ * dark value, every text pair at least 4.5:1. Imported after Tailwind by the dashboard (and
+ * later the website); screens use only these names (bg-background, text-muted-foreground, …).
+ * A new name goes into ui-rules.md's table in the same change.
+ */
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --radius: 0.5rem;
+
+  --background: #f5f6f8;
+  --foreground: #18202b;
+  --card: #ffffff;
+  --card-foreground: #18202b;
+  --popover: #ffffff;
+  --popover-foreground: #18202b;
+  --muted: #eef0f3;
+  --muted-foreground: #5b6573;
+  --border: #e3e6eb;
+  --input: #cbd1d9;
+  --primary: #0e6e66;
+  --primary-foreground: #ffffff;
+  --ring: #0e6e66;
+  --accent: #e3f1ef;
+  --accent-foreground: #0e6e66;
+  --attention: #b45309;
+  --attention-foreground: #ffffff;
+  --booking: #fcefd9;
+  --booking-foreground: #9a4a06;
+  --success: #067647;
+  --success-soft: #e7f6ec;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #fdecea;
+  --overlay: rgb(24 32 43 / 0.45);
+}
+
+.dark {
+  --background: #131a22;
+  --foreground: #e6eaef;
+  --card: #1a232d;
+  --card-foreground: #e6eaef;
+  --popover: #1a232d;
+  --popover-foreground: #e6eaef;
+  --muted: #222c37;
+  --muted-foreground: #9aa5b1;
+  --border: #2a3542;
+  --input: #3a4757;
+  --primary: #5ed3c4;
+  --primary-foreground: #082a26;
+  --ring: #5ed3c4;
+  --accent: #173a37;
+  --accent-foreground: #6fdccd;
+  --attention: #f2a93b;
+  --attention-foreground: #2a1a03;
+  --booking: #3d2a10;
+  --booking-foreground: #f7c483;
+  --success: #75e0a7;
+  --success-soft: #123326;
+  --destructive: #f97066;
+  --destructive-foreground: #2a0a07;
+  --destructive-soft: #3a1a18;
+  --overlay: rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: var(--font-instrument-sans), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-attention: var(--attention);
+  --color-attention-foreground: var(--attention-foreground);
+  --color-booking: var(--booking);
+  --color-booking-foreground: var(--booking-foreground);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-overlay: var(--overlay);
+}

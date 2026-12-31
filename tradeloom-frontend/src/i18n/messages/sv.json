@@ -463,6 +463,14 @@
     "noOptions": "Inga alternativ",
     "noMatches": "Inga träffar",
     "loading": "Laddar…",
+    "optional": "valfritt",
+    "notifications": "Aviseringar",
+    "theme": {
+      "label": "Utseende",
+      "light": "Ljust",
+      "dark": "Mörkt",
+      "system": "Som systemet"
+    },
     "image": {
       "notSignedIn": "Inte inloggad",
       "uploadFailed": "Bilden kunde inte laddas upp",

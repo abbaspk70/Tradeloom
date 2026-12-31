@@ -17,7 +17,8 @@ Next.js 16 frontend for Tradeloom, the multi-tenant SaaS platform. Uses the App 
 npm run dev       # Start dev server (port 4010)
 npm run build     # Production build
 npm run lint      # ESLint
-npm run test      # Vitest: unit tests of pure helpers
+npm run test      # Vitest: unit tests of pure helpers (and the UI rules check)
+npm run test:screens  # Playwright + axe: the gallery and new screens (e2e/), against the running :4010 server or one it starts
 ```
 
 ### Tests
@@ -26,9 +27,11 @@ Vitest (`vitest.config.mts`) tests pure helpers only, no components: `*.test.ts`
 
 Helpers that need a browser (DOM) put `// @vitest-environment jsdom` at the top of their test (`safe-html.test.ts`).
 
+Screen tests (Playwright, `playwright.config.ts`, `e2e/*.spec.ts`): the component gallery and every new or moved screen, in light and dark, Swedish and English, desktop and phone, each checked with axe (WCAG 2.1 AA) and failing on a console error (a CSP violation is one). Locally they use the installed Chrome and the server on :4010 (`npm run dev`, or a production build with `npm run build && npm run start` to see the real CSP); in the Images workflow Playwright's Chromium and a production build. Measure an overlay after its opening animation (`gallery.spec.ts`).
+
 ### UI rules
 
-New and moved screens follow [docs/design/ui-rules.md](../docs/design/ui-rules.md): components from `components/ui` only, theme colour names only (light and dark), the type scale, one form pattern, `DataTable` lists with their state in the address, statuses as badges with words, Radix overlays, the empty, loading and error states, and the wording rules. `src/lib/ui-rules.test.ts` counts raw `<input>`/`<select>`/`<textarea>`, `<table>`, `<button>`, `fixed inset-0` overlays (outside `components/ui`) and palette, white, black or arbitrary colour classes (everywhere) in every file, against `ui-rules.exceptions.json` (the old screens' counts): more fails, and fewer fails until the entry is lowered or removed in the same change. Never add an entry or raise a count.
+New and moved screens follow [docs/design/ui-rules.md](../docs/design/ui-rules.md), built from `src/components/ui` (shadcn/ui on `radix-ui`, kebab-case files imported one by one, `cn` from `src/lib/cn.ts`; the gallery at `/dev/ui`) on the theme in `packages/brand/theme.css` (imported by `globals.css`; Instrument Sans as `font-sans`, old screens keep Arial on `body`). Dark mode only on moved screens: their addresses are in `THEMED_SCREENS` (`src/lib/theme.ts`), `ThemeProvider` (`src/components/theme/`, next-themes with the CSP nonce, and the `Toaster`) forces every other screen light. The old shared pieces are in `src/components/legacy` (imported from `@/components/legacy`) until no screen uses them. The rules: components from `components/ui` only, theme colour names only (light and dark), the type scale, one form pattern, `DataTable` lists with their state in the address, statuses as badges with words, Radix overlays, the empty, loading and error states, and the wording rules. `src/lib/ui-rules.test.ts` counts raw `<input>`/`<select>`/`<textarea>`, `<table>`, `<button>`, `fixed inset-0` overlays (outside `components/ui`) and palette, white, black or arbitrary colour classes (everywhere) in every file, against `ui-rules.exceptions.json` (the old screens' counts): more fails, and fewer fails until the entry is lowered or removed in the same change. Never add an entry or raise a count.
 
 ### Stored HTML
 
@@ -107,7 +110,8 @@ src/
                                 # Plans → Billing settings has Approve signups by hand (off only with card payments on); the Signups screen notes when it is off.
                                 # The dashboard shows EmailConfirmBanner (components/auth) while the person's emailVerifiedAt is null; the Signups screen shows whether the owner confirmed.
                                 # A new screen goes into a section's pages, not a new top item
-    ui/                         # Reusable design system components
+    ui/                         # The design system (docs/design/ui-rules.md → 1): shadcn/ui components on radix-ui, kebab-case (button, input, form, dialog, sheet, toast, …); the gallery is app/dev/ui
+    legacy/                     # The old shared components, used by screens not yet moved (import from @/components/legacy)
       Button.tsx
       Card.tsx / CardHeader.tsx
       EmptyState.tsx
@@ -300,7 +304,7 @@ shopifyApi
 ## UI Component Notes
 
 ### `SearchableSelect`
-Located at `src/components/ui/SearchableSelect.tsx`. Props:
+Located at `src/components/legacy/SearchableSelect.tsx`. Props:
 
 ```typescript
 interface SearchableSelectProps {
@@ -336,7 +340,7 @@ Never load all entities. Use `EntityPicker` (`components/entities/`) for a singl
 Paginated endpoints return `{ data, meta }`. Keep `page` in state, pass it and the filters to the API's `getPage(...)`, reset `page` to 1 whenever a filter changes, and render `<Pagination meta={meta} onPageChange={setPage} />`. Bulk selection works on the current page. Whole-list actions (CSV export) fetch every matching row with `fetchAllPages` (see `serviceApi.getAllPages`); give the export drawer `preSelectedCount` instead of an id set. Fetch the page inside the effect with a cancel flag so a slow response for an old query cannot overwrite a newer one (services page).
 
 ### `Modal`
-Located at `src/components/ui/Modal.tsx`. Always use this for overlays.
+Located at `src/components/legacy/Modal.tsx`, for screens not yet moved; a moved screen uses `Dialog`, `AlertDialog` or `Sheet` from `components/ui` (ui-rules.md → 8).
 
 ```typescript
 <Modal isOpen={bool} onClose={fn} title="..." size="2xl">

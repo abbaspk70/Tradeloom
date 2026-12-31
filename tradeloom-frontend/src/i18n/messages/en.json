@@ -463,6 +463,14 @@
     "noOptions": "No options available",
     "noMatches": "No matches found",
     "loading": "Loading…",
+    "optional": "optional",
+    "notifications": "Notifications",
+    "theme": {
+      "label": "Appearance",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "Same as the device"
+    },
     "image": {
       "notSignedIn": "Not signed in",
       "uploadFailed": "The image could not be uploaded",

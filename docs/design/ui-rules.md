@@ -1,19 +1,20 @@
 # UI rules
 
-**Status:** written 2026-12-31 (dashboard-redesign.md → Order, step 1). The check is built; the components, the theme and the frame are not (steps 2–3).
+**Status:** written 2026-12-31 (dashboard-redesign.md → Order, step 1). The check, the theme and the components with their gallery and screen tests are built (step 2, the same day); the frame is not (step 3).
 
 These are the dashboard's hard rules, like the backend's in the root `CLAUDE.md`: a screen that breaks one is a bug, even if it looks right. They apply to every new or moved screen in `tradeloom-frontend`. Old screens keep their current code until they move (Known Debt → Dashboard design), and *The check* below stops them from getting worse.
 
 ## 1. Components
 
-- A screen is built from `src/components/ui` (shadcn/ui on Radix, copied into the repository and themed) and from feature components made of them. It never writes a raw `<input>`, `<select>`, `<textarea>`, `<table>` or `<button>`, and never makes its own overlay (`fixed inset-0`).
-- A missing piece is added to `components/ui` first, with its states (default, hover, focus, disabled, invalid, loading) and its entry in the gallery (`/dev/ui`, every component in light and dark), then used.
+- A screen is built from `src/components/ui` (shadcn/ui on Radix through the `radix-ui` package, copied into the repository and themed; files in kebab-case, imported one by one: `@/components/ui/button`) and from feature components made of them. The old shared pieces (`Button`, `Modal`, `SearchableSelect`, …) are in `src/components/legacy`, used only by screens not yet moved; a moved screen never imports from there. It never writes a raw `<input>`, `<select>`, `<textarea>`, `<table>` or `<button>`, and never makes its own overlay (`fixed inset-0`).
+- A missing piece is added to `components/ui` first, with its states (default, hover, focus, disabled, invalid, loading) and its entry in the gallery (`/dev/ui`, `src/app/dev/ui/page.tsx`: every component in its states, light and dark, no sign-in, not indexed), then used. The gallery's sample content is written in the page in Swedish (a developer page, not a screen); the components' own words come from the messages (`ui.*`).
+- Built (2026-12-31): `button` (variants, sizes, `loading`), `input`, `textarea`, `label`, `checkbox`, `switch`, `select`, `form` (`FormField`, `FormItem`, `FormError`), `badge` (tones), `card`, `tabs`, `table`, `skeleton`, `separator`, `dialog`, `alert-dialog`, `sheet`, `popover`, `tooltip`, `dropdown-menu`, `toast` (`toast.success(…)`, Radix Toast; Sonner was dropped because it injects its styles without the CSP nonce) and `theme-switch`. Still to come, with their first screen: `DataTable` (TanStack Table), the empty state, the page frame.
 - A component in `components/ui` knows nothing about Tradeloom's data: no API calls, no message keys of a feature. Feature components live in their feature's folder.
 - Icons come from one set (lucide, shadcn's own); an icon-only button has an `aria-label` from the messages.
 
 ## 2. Theme colours
 
-Colours are only the theme's names, as Tailwind classes (`bg-background`, `text-muted-foreground`, `border-border`, `bg-primary text-primary-foreground`), never Tailwind's palette (`bg-blue-600`), `white`/`black` or an arbitrary colour (`bg-[#0E6E66]`). Each name has a light and a dark value, so a screen that uses only names gets dark mode at once. The values live in `packages/brand` (foundation 7), shared with the website; every text pair is at least 4.5:1 (checked 2026-12-31).
+Colours are only the theme's names, as Tailwind classes (`bg-background`, `text-muted-foreground`, `border-border`, `bg-primary text-primary-foreground`), never Tailwind's palette (`bg-blue-600`), `white`/`black` or an arbitrary colour (`bg-[#0E6E66]`). Each name has a light and a dark value, so a screen that uses only names gets dark mode at once. The values live in `packages/brand/theme.css` (foundation 7: `@import "@tradeloom/brand/theme.css"` after Tailwind, shared with the website later); every text pair is at least 4.5:1 (checked 2026-12-31).
 
 | Name (CSS variable) | Used for | Light | Dark |
 |---|---|---|---|
@@ -27,7 +28,8 @@ Colours are only the theme's names, as Tailwind classes (`bg-background`, `text-
 | `attention` / `attention-foreground` | What waits for the shop (new leads' count, "Väntar på dig") | `#B45309` / `#FFFFFF` | `#F2A93B` / `#2A1A03` |
 | `booking` / `booking-foreground` | The booking label on a lead | `#FCEFD9` / `#9A4A06` | `#3D2A10` / `#F7C483` |
 | `success` / `success-soft` | Done, connected, answered (text / its badge background) | `#067647` / `#E7F6EC` | `#75E0A7` / `#123326` |
-| `destructive` / `destructive-soft` | Errors, delete buttons (text and button / its badge background) | `#B42318` / `#FDECEA` | `#F97066` / `#3A1A18` |
+| `destructive` / `destructive-foreground` / `destructive-soft` | Errors, delete buttons (text and button / the button's text / its badge background) | `#B42318` / `#FFFFFF` / `#FDECEA` | `#F97066` / `#2A0A07` / `#3A1A18` |
+| `overlay` | The dimmed page behind a dialog or sheet | `rgb(24 32 43 / 0.45)` | `rgb(0 0 0 / 0.6)` |
 
 - A new name is added to this table and to `packages/brand` together, with both values and its contrast checked; screens never invent one.
 - Opacity of a name (`bg-primary/10`) is allowed for hover and selection only, never for text.
@@ -35,7 +37,7 @@ Colours are only the theme's names, as Tailwind classes (`bg-background`, `text-
 
 ## 3. Type, spacing, corners
 
-- **Typeface:** Instrument Sans (400, 500, 600, 700), self-hosted through `next/font`; no second face. Numbers that line up (prices, counts in tables) use `tabular-nums`.
+- **Typeface:** Instrument Sans (400, 500, 600, 700), self-hosted through `next/font` (`font-sans`); no second face. Screens not yet moved keep Arial on `body`, so a moved screen's outer element and every component carry `font-sans`. Numbers that line up (prices, counts in tables) use `tabular-nums`.
 - **Type scale** (no other sizes on a screen):
 
   | Role | Class |
@@ -63,7 +65,8 @@ Colours are only the theme's names, as Tailwind classes (`bg-background`, `text-
 - One pattern, as `components/owner/company-form.ts` (gap 7):
   - a form schema of strings (what the fields hold) beside `toForm(record)` and `toRequest(form)`, in a `*-form.ts` with a test;
   - `react-hook-form` with the Zod resolver on the form schema; the request is the contract's type (`z.input<typeof XSchema>`) and is checked by the contract before it is sent.
-- Every field is the `Form` components' `FormField` with a visible `Label`. A placeholder is an example, never the label. Help text and the error sit under the field and are joined to it with `aria-describedby`; an invalid field has `aria-invalid`.
+  - Every check of the form schema names its message from the messages (`z.string().trim().min(1, t('nameMissing'))`, saying what to do), never Zod's default text ("För lite(t): förväntade string att ha >=1 tecken").
+- Every field is a `FormField` whose `render` returns a `FormItem` with a visible `label` around the one control (`layout="inline"` for a checkbox or switch); `FormItem` joins the help text and the error to the control and shows the error under it. A placeholder is an example, never the label. Help text and the error sit under the field and are joined to it with `aria-describedby`; an invalid field has `aria-invalid`.
 - Optional fields say so ("valfritt"); required ones are not starred.
 - A rule the user must follow is shown at the field, with its number from the contract (`PASSWORD_MIN_LENGTH`; Standard Practice → Product values).
 - Errors: the field's own message under it; an API error with a code (`apiErrors.<code>`) under the field it is about, else above the buttons. A 5xx shows `(ref <correlation id>)`.
@@ -117,7 +120,7 @@ Colours are only the theme's names, as Tailwind classes (`bg-background`, `text-
 
 ## 12. Dark mode and accessibility
 
-- Every moved screen is checked in light and dark, Swedish and English, desktop and phone; its Playwright test (gap 5) runs axe in light and dark.
+- Every moved screen is checked in light and dark, Swedish and English, desktop and phone, and comes with its screen test: `tradeloom-frontend/e2e/<screen>.spec.ts` (Playwright with axe, WCAG 2.1 AA; no console error or CSP violation; `npm run test:screens`, in the Images workflow against a production build). `e2e/gallery.spec.ts` is the model. A moved screen's address goes into `THEMED_SCREENS` (`src/lib/theme.ts`), which lets it follow the theme choice; every other screen stays light.
 - Keyboard: everything works without a mouse, focus is always visible (`ring`), and the order follows the page.
 - Every image a shop or visitor did not provide (an illustration, a logo) has alt text or `alt=""` if it only decorates.
 - Motion answers the person's action (a sheet opening, a row confirmed); nothing moves by itself except a loading skeleton, and `prefers-reduced-motion` turns that off.
@@ -128,11 +131,11 @@ Colours are only the theme's names, as Tailwind classes (`bg-background`, `text-
 
 | Rule | Counted | Where |
 |---|---|---|
-| `field` | `<input`, `<select`, `<textarea` | Outside `components/ui` |
-| `table` | `<table` | Outside `components/ui` |
-| `button` | `<button` | Outside `components/ui` |
-| `overlay` | `fixed inset-0` | Outside `components/ui` |
-| `colour` | Tailwind's palette (`bg-blue-600`, also with `hover:` and `/50`), `white`, `black`, arbitrary colours (`bg-[#…]`) | Everywhere, `components/ui` too |
+| `field` | `<input`, `<select`, `<textarea` | Outside `components/ui` and `components/legacy` |
+| `table` | `<table` | Outside `components/ui` and `components/legacy` |
+| `button` | `<button` | Outside `components/ui` and `components/legacy` |
+| `overlay` | `fixed inset-0` | Outside `components/ui` and `components/legacy` |
+| `colour` | Tailwind's palette (`bg-blue-600`, also with `hover:` and `/50`), `white`, `black`, arbitrary colours (`bg-[#…]`) | Everywhere, the two folders too |
 
 `tradeloom-frontend/ui-rules.exceptions.json` lists each old file's counts (157 files on 2026-12-31: 336 fields, 189 buttons, 39 tables, 5 overlays, 3,609 colours). The test fails when:
 

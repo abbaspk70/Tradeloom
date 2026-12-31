@@ -1,0 +1,14 @@
+// Dark mode (docs/design/dashboard-redesign.md → Decisions 4): only screens built on the
+// theme follow the person's choice (light, dark, as the device); the others stay light
+// until they move. A moved screen's address goes into THEMED_SCREENS.
+export const THEMED_SCREENS: readonly string[] = ['/dev/ui'];
+
+export const THEME_STORAGE_KEY = 'theme';
+export const THEME_CHOICES = ['light', 'dark', 'system'] as const;
+export type ThemeChoice = (typeof THEME_CHOICES)[number];
+
+/** Whether the screen at this address follows the theme choice, else it is shown light */
+export function followsThemeChoice(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return THEMED_SCREENS.some((screen) => pathname === screen || pathname.startsWith(`${screen}/`));
+}

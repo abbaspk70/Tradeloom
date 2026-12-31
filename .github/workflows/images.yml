@@ -48,6 +48,13 @@ jobs:
         run: npm run typecheck -w @tradeloom/mcp-server
       - name: Tests
         run: npm run test
+      # The component gallery and new screens in a browser (Playwright, axe), against a
+      # production build of the frontend: light and dark, Swedish and English, desktop and phone
+      - name: Screen tests (frontend)
+        working-directory: tradeloom-frontend
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:screens
       - name: Build (backend)
         run: npm run build:all -w tradeloom-platform
 

@@ -1,6 +1,6 @@
 # Dashboard redesign
 
-**Status:** decided 2026-12-31; step 1 (the UI rules and their check) built the same day. Direction chosen the same day: A's look and home, B's signup (below).
+**Status:** decided 2026-12-31; steps 1 (the UI rules and their check) and 2 (the theme, the components, the gallery and the screen tests) built the same day. Direction chosen the same day: A's look and home, B's signup (below).
 
 ## Problem
 
@@ -15,10 +15,10 @@ The user's view (2026-12-31) is that the dashboard looks old-fashioned, and that
 ## Decisions (2026-12-31)
 
 1. **No second app.** The new design is built inside `tradeloom-frontend` and replaces the old screens one at a time, each at the same address. This keeps the API layer (`src/lib/api`, `fetchParsed` with the contracts), sign-in, plan features, the message files, `safeHtml`, the CSP and the tests. A parallel app would need every backend change, error code and translation made twice, until it also covered the catalog and sync screens.
-2. **shadcn/ui** (copied component code on Radix primitives, themed with CSS variables on Tailwind 4), with **react-hook-form** and the Zod resolver (forms validated by the same contracts as the gateway), **TanStack Table** for tables and **sonner** for toasts. Each package follows Standard Practice → Dependencies (exact version, at least two weeks old, `npm audit` first).
+2. **shadcn/ui** (copied component code on Radix primitives, themed with CSS variables on Tailwind 4), with **react-hook-form** and the Zod resolver (forms validated by the same contracts as the gateway), **TanStack Table** for tables and Radix Toast for toasts (sonner was chosen first and dropped 2026-12-31: it injects its stylesheet without the CSP nonce, so the strict CSP blocks it). Each package follows Standard Practice → Dependencies (exact version, at least two weeks old, `npm audit` first).
 3. **Order** (with the gaps below: the widget's neutral names first; permissions, error reports and screen tests with the frame and the gallery; the cookie sign-in with the domain):
    1. Hard UI rules ([ui-rules.md](ui-rules.md), **written 2026-12-31**): theme colours, spacing, type scale, forms, tables, statuses, overlays, empty, loading and error states, and wording. A check (`src/lib/ui-rules.test.ts`, in `npm run test`) fails on a raw field, `<table>`, `<button>`, home-made overlay or colour class outside `components/ui` (colours inside it too); the old screens are listed with their counts in `ui-rules.exceptions.json`, and the list only shrinks. **Built 2026-12-31.**
-   2. The missing components.
+   2. The missing components. **Built 2026-12-31**: the theme in `packages/brand/theme.css` (light and dark, Instrument Sans), the components in `src/components/ui` (ui-rules.md → 1 lists them; the old ones moved to `components/legacy`), dark mode for moved screens only (`THEMED_SCREENS`, next-themes with the CSP nonce), the gallery at `/dev/ui` and its screen tests (`e2e/gallery.spec.ts`: Playwright and axe, light and dark, Swedish and English, desktop and phone; in the Images workflow against a production build). Packages added (exact, at least two weeks old, `npm audit` clean for them): `radix-ui` 1.9.0, `class-variance-authority` 0.7.1, `clsx` 2.1.1, `tailwind-merge` 3.7.3, `lucide-react` 1.93.0, `react-hook-form` 7.93.0, `@hookform/resolvers` 7.0.21, `next-themes` 0.4.6; dev: `tw-animate-css` 1.5.0, `@playwright/test` and `playwright-core` 1.66.0, `@axe-core/playwright` 4.14.1. TanStack Table and Query come with their first users (the first list screen, the frame).
    3. The new frame (sidebar or top menu, header, page layout).
    4. The screens a chat-only pilot sees: signup and login, the dashboard, Chat, Leads, Conversations, Unanswered questions, Settings (profile, team, billing). Each one is checked in a browser in Swedish and English, on desktop and phone.
 

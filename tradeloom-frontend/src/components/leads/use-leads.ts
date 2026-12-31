@@ -5,7 +5,7 @@ import type { ChatLeadResponse, ConfirmChatBookingDto } from '@tradeloom/contrac
 import { useTranslations } from 'use-intl';
 import { LEADS_CHANGED_EVENT } from '@/components/chat/chat-lead';
 import { toast } from '@/components/ui/toast';
-import { chatApi, locationApi } from '@/lib/api';
+import { chatApi } from '@/lib/api';
 import { tenantKey } from '@/lib/query/keys';
 import { useTenantApi } from '@/lib/query/use-tenant-api';
 import { toLeadsQuery, type LeadsListState } from './leads-list';
@@ -35,16 +35,6 @@ export function useLead(id: string) {
   });
 }
 
-/** The shop's locations: a shop with several filters by one and sees each lead's */
-export function useLocations() {
-  const { tenantId, withToken } = useTenantApi();
-  return useQuery({
-    queryKey: tenantKey(tenantId, 'locations'),
-    queryFn: withToken((token) => locationApi.getAll(token)),
-    enabled: !!tenantId,
-    staleTime: 5 * 60_000,
-  });
-}
 
 function useLeadChanged() {
   const { tenantId } = useTenantApi();

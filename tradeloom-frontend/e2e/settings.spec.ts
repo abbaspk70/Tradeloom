@@ -2,6 +2,11 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
   BillingRedirectSchema,
+  BusinessProfileSchema,
+  ContentGuidelinesSchema,
+  SaveBusinessProfileSchema,
+  ShopLocationListSchema,
+  ShopLocationSchema,
   MessageResponseSchema,
   ShopBillingSchema,
   SuccessResponseSchema,
@@ -9,7 +14,9 @@ import {
   TeamMemberSchema,
   TeamSchema,
   UserResponseSchema,
+  type BusinessProfile,
   type ShopBilling,
+  type ShopLocation,
   type TeamInvite,
   type TeamMember,
 } from '@tradeloom/contracts';
@@ -163,11 +170,98 @@ const profileApi: Record<string, FakeRoute> = {
     (body as { password: string }).password === 'right-password'
       ? { body: SuccessResponseSchema.parse({ success: true }) }
       : { status: 400, body: apiErrorBody(400, 'wrongPassword', 'The password is not right') },
-  // The old Business tab, where Settings opens for a tab the person may not see
-  'GET /business-profile': () => ({ body: null }),
   // After a 401 the client refreshes the session once and asks again
   'POST /auth/refresh': () => ({ body: { accessToken: 'e2e-access-2', refreshToken: 'e2e-refresh-2', expiresIn: 900 } }),
 };
+
+const PROFILE: BusinessProfile = BusinessProfileSchema.parse({
+  id: 'profile-1',
+  name: 'Mobilfixarna',
+  website: 'https://mobilfixarna.example',
+  email: null,
+  phone: '08-123 45 67',
+  bookingUrl: null,
+  locale: 'sv-SE',
+  currency: 'SEK',
+  createdAt: '2026-12-01T10:00:00.000Z',
+  updatedAt: '2026-12-01T10:00:00.000Z',
+  tenantId: 'tenant-e2e',
+});
+
+const location = (fields: Partial<ShopLocation> & Pick<ShopLocation, 'id' | 'name' | 'position'>): ShopLocation =>
+  ShopLocationSchema.parse({
+    slug: fields.id,
+    street: 'Götgatan 1',
+    district: null,
+    postalCode: '118 46',
+    city: 'Stockholm',
+    country: 'SE',
+    latitude: null,
+    longitude: null,
+    phone: null,
+    email: null,
+    openingHours: {},
+    isActive: true,
+    createdAt: '2026-12-01T10:00:00.000Z',
+    updatedAt: '2026-12-01T10:00:00.000Z',
+    tenantId: 'tenant-e2e',
+    ...fields,
+  });
+
+const LOCATIONS: ShopLocation[] = [
+  location({
+    id: 'loc-1',
+    name: 'Södermalm',
+    position: 1,
+    openingHours: {
+      monday: [{ opens: '10:00', closes: '18:00' }],
+      saturday: [
+        { opens: '10:00', closes: '12:00' },
+        { opens: '13:00', closes: '16:00' },
+      ],
+    },
+  }),
+  location({ id: 'loc-2', name: 'Kungsholmen', position: 0, street: 'Fleminggatan 2', postalCode: '112 26', isActive: false }),
+];
+
+/** The shop's own details over values the tests change */
+function shopApi(options: { profile?: BusinessProfile | null; locations?: ShopLocation[] } = {}) {
+  let profile = options.profile === undefined ? PROFILE : options.profile;
+  let locations = (options.locations ?? LOCATIONS).map((row) => ({ ...row }));
+  let guidelines = ContentGuidelinesSchema.parse({ text: 'Skriv kort och sakligt.', seoTitleMax: 70, seoDescriptionMax: 160, updatedAt: null });
+  const routes: Record<string, FakeRoute> = {
+    'GET /business-profile': () => ({ body: profile }),
+    'PUT /business-profile': (body) => {
+      profile = BusinessProfileSchema.parse({ ...PROFILE, ...SaveBusinessProfileSchema.parse(body), updatedAt: '2026-12-31T10:00:00.000Z' });
+      return { body: profile };
+    },
+    'GET /locations': () => ({ body: ShopLocationListSchema.parse(locations) }),
+    'POST /locations': (body) => {
+      const added = location({ id: 'loc-3', position: locations.length, ...(body as Partial<ShopLocation> & Pick<ShopLocation, 'name'>) });
+      locations = [...locations, added];
+      return { body: added };
+    },
+    'PUT /locations/reorder': (body) => {
+      const { ids } = body as { ids: string[] };
+      locations = ids.map((id) => locations.find((row) => row.id === id)).filter((row): row is ShopLocation => !!row);
+      return { body: ShopLocationListSchema.parse(locations) };
+    },
+    'PUT /locations/loc-1': (body) => {
+      locations = locations.map((row) => (row.id === 'loc-1' ? location({ ...row, ...(body as Partial<ShopLocation>) }) : row));
+      return { body: locations.find((row) => row.id === 'loc-1') };
+    },
+    'DELETE /locations/loc-2': () => {
+      locations = locations.filter((row) => row.id !== 'loc-2');
+      return { body: SuccessResponseSchema.parse({ success: true }) };
+    },
+    'GET /business-profile/content-guidelines': () => ({ body: guidelines }),
+    'PUT /business-profile/content-guidelines': (body) => {
+      guidelines = ContentGuidelinesSchema.parse({ ...(body as object), updatedAt: '2026-12-31T10:00:00.000Z' });
+      return { body: guidelines };
+    },
+  };
+  return routes;
+}
 
 async function open(page: Page, path: string, options: { shop?: FakeShop; routes?: Record<string, FakeRoute>; language?: 'sv' | 'en' } = {}) {
   const problems: string[] = [];
@@ -175,7 +269,7 @@ async function open(page: Page, path: string, options: { shop?: FakeShop; routes
     if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) problems.push(message.text());
   });
   page.on('pageerror', (error) => problems.push(error.message));
-  const api = await fakeApi(page, options.shop ?? ADMIN, { ...profileApi, ...teamApi(), ...billingApi(TRIAL), ...options.routes });
+  const api = await fakeApi(page, options.shop ?? ADMIN, { ...profileApi, ...shopApi(), ...teamApi(), ...billingApi(TRIAL), ...options.routes });
   await page.context().addCookies([{ name: 'tl_lang', value: options.language ?? 'sv', url: 'http://127.0.0.1:4010' }]);
   await page.goto(path);
   await expect(page.locator('h1')).toBeVisible();
@@ -366,8 +460,149 @@ test('Billing for a paying shop asks before switching plan', async ({ page }) =>
   expect(sent.find((request) => request.route === 'PUT /billing/plan')?.body).toEqual({ plan: 'chat_pro', interval: 'month' });
 });
 
+test('Business saves the profile, an emptied field cleared, and shows the contract’s problems at their fields', async ({ page }) => {
+  const { sent, problems } = await open(page, '/settings?tab=business');
+  await expect(page.getByLabel('Företagets namn')).toHaveValue('Mobilfixarna');
+  await page.getByLabel('Valuta för alla priser').fill('kr');
+  await page.getByLabel('Webbplats').fill('mobilfixarna.example');
+  await page.getByRole('button', { name: 'Spara' }).click();
+  await expect(page.getByText('En valutakod med tre bokstäver, t.ex. SEK')).toBeVisible();
+  await expect(page.getByLabel('Webbplats')).toHaveAttribute('aria-invalid', 'true');
+  expect(sent.filter((request) => request.route === 'PUT /business-profile')).toEqual([]);
+
+  await page.getByLabel('Valuta för alla priser').fill('eur');
+  await page.getByLabel('Webbplats').fill('');
+  await page.getByRole('combobox', { name: 'Språk i webbutikens texter' }).click();
+  await page.getByRole('option', { name: 'English' }).click();
+  await expect(page.getByText('Du har ändringar som inte är sparade.')).toBeVisible();
+  await page.getByRole('button', { name: 'Spara' }).click();
+  await expect(toast(page, 'Företagsprofilen är sparad.')).toBeVisible();
+  expect(sent.find((request) => request.route === 'PUT /business-profile')?.body).toEqual({
+    name: 'Mobilfixarna',
+    website: null,
+    email: null,
+    phone: '08-123 45 67',
+    bookingUrl: null,
+    locale: 'en-GB',
+    currency: 'eur',
+  });
+  await expect(page.getByLabel('Valuta för alla priser')).toHaveValue('EUR');
+  await expect(page.getByText('Du har ändringar som inte är sparade.')).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test('Staff read the shop’s settings without changing them', async ({ page }) => {
+  await open(page, '/settings?tab=business', { shop: STAFF });
+  await expect(page.getByLabel('Företagets namn')).toBeDisabled();
+  await expect(page.getByText('Bara administratörer kan ändra företagsprofilen.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Spara' })).toHaveCount(0);
+
+  await page.goto('/settings?tab=locations');
+  await expect(page.getByText('Södermalm')).toBeVisible();
+  await expect(page.getByText('Bara administratörer kan ändra platserna.')).toBeVisible();
+  await expect(page.locator('#main').getByRole('button', { name: /Redigera|Ta bort|Lägg till|Flytta/ })).toHaveCount(0);
+
+  await page.goto('/settings?tab=content-guidelines');
+  await expect(page.getByLabel('Riktlinjer', { exact: true })).toBeDisabled();
+  await expect(page.getByText('Bara administratörer kan ändra riktlinjerna.')).toBeVisible();
+});
+
+test('Locations: the list with hours, move, edit a day, add and remove', async ({ page }) => {
+  const { sent, problems } = await open(page, '/settings?tab=locations');
+  const rows = page.locator('#main li');
+  await expect(rows.first()).toContainText('Södermalm');
+  await expect(rows.first()).toContainText('mån 10:00–18:00 · lör 10:00–12:00, 13:00–16:00');
+  await expect(rows.nth(1)).toContainText('Inaktiv');
+  await expect(rows.nth(1)).toContainText('Inga öppettider');
+
+  await page.getByRole('button', { name: 'Flytta Södermalm nedåt' }).filter({ visible: true }).click();
+  await expect(rows.first()).toContainText('Kungsholmen');
+  expect(sent.find((request) => request.route === 'PUT /locations/reorder')?.body).toEqual({ ids: ['loc-2', 'loc-1'] });
+
+  await page.getByRole('button', { name: 'Redigera Södermalm' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Redigera platsen' });
+  await expect(sheet.getByText('+1 period till, behålls som den är')).toBeVisible();
+  await sheet.getByLabel('Måndag stänger').fill('09:00');
+  await sheet.getByRole('checkbox', { name: 'Söndag' }).click();
+  await sheet.getByRole('button', { name: 'Spara' }).click();
+  await expect(sheet.getByText('A period closes after it opens').or(sheet.getByText('En period stänger efter att den öppnar'))).toBeVisible();
+  expect(sent.filter((request) => request.route === 'PUT /locations/loc-1')).toEqual([]);
+
+  await sheet.getByLabel('Måndag stänger').fill('19:00');
+  await sheet.getByRole('button', { name: 'Spara' }).click();
+  await expect(toast(page, 'Platsen är sparad.')).toBeVisible();
+  const saved = sent.find((request) => request.route === 'PUT /locations/loc-1')?.body as { openingHours: Record<string, unknown> };
+  expect(saved.openingHours).toMatchObject({
+    monday: [{ opens: '10:00', closes: '19:00' }],
+    saturday: [
+      { opens: '10:00', closes: '12:00' },
+      { opens: '13:00', closes: '16:00' },
+    ],
+    sunday: [{ opens: '10:00', closes: '18:00' }],
+    tuesday: [],
+  });
+  await expect(page.locator('#main li').filter({ hasText: 'Södermalm' })).toContainText('mån 10:00–19:00');
+
+  await page.getByRole('button', { name: 'Lägg till plats' }).click();
+  const add = page.getByRole('dialog', { name: 'Lägg till plats' });
+  await add.getByRole('button', { name: 'Spara' }).click();
+  await expect(add.locator('[aria-invalid=true]')).toHaveCount(4);
+  await add.getByLabel('Namn', { exact: true }).fill('Vasastan');
+  await add.getByLabel('Gatuadress').fill('Odengatan 3');
+  await add.getByLabel('Postnummer').fill('113 22');
+  await add.getByLabel('Ort', { exact: true }).fill('Stockholm');
+  await add.getByLabel('Latitud').fill('59,34');
+  await add.getByRole('button', { name: 'Spara' }).click();
+  // The first save's toast may still show
+  await expect(toast(page, 'Platsen är sparad.').first()).toBeVisible();
+  await expect(add).toHaveCount(0);
+  expect(sent.find((request) => request.route === 'POST /locations')?.body).toMatchObject({ name: 'Vasastan', country: 'SE', latitude: 59.34, isActive: true });
+
+  await page.getByRole('button', { name: 'Ta bort Kungsholmen' }).click();
+  const question = page.getByRole('alertdialog', { name: 'Ta bort platsen?' });
+  await expect(question.getByText('Förfrågningar som valde platsen finns kvar, utan plats.', { exact: false })).toBeVisible();
+  await question.getByRole('button', { name: 'Ta bort' }).click();
+  await expect(toast(page, 'Kungsholmen togs bort.')).toBeVisible();
+  await expect(page.locator('#main li').filter({ hasText: 'Kungsholmen' })).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test('Locations: none yet offers to add one', async ({ page }) => {
+  await open(page, '/settings?tab=locations', { routes: shopApi({ locations: [] }) });
+  await expect(page.getByText('Inga platser än')).toBeVisible();
+  await page.getByRole('button', { name: 'Lägg till plats' }).click();
+  await expect(page.getByRole('dialog', { name: 'Lägg till plats' })).toBeVisible();
+});
+
+test('Content guidelines: counts the characters, checks the limits, saves numbers', async ({ page }) => {
+  const { sent } = await open(page, '/settings?tab=content-guidelines');
+  await expect(page.getByText('23 / 20 000 tecken · inte sparade än')).toBeVisible();
+  await page.getByLabel('SEO-titel, högst antal tecken').fill('5');
+  await page.getByRole('button', { name: 'Spara riktlinjerna' }).click();
+  await expect(page.getByLabel('SEO-titel, högst antal tecken')).toHaveAttribute('aria-invalid', 'true');
+  expect(sent.filter((request) => request.route === 'PUT /business-profile/content-guidelines')).toEqual([]);
+
+  await page.getByLabel('SEO-titel, högst antal tecken').fill('60');
+  await page.getByLabel('Riktlinjer', { exact: true }).fill('Skriv kort.');
+  await page.getByRole('button', { name: 'Spara riktlinjerna' }).click();
+  await expect(toast(page, 'Riktlinjerna är sparade.')).toBeVisible();
+  expect(sent.find((request) => request.route === 'PUT /business-profile/content-guidelines')?.body).toEqual({ text: 'Skriv kort.', seoTitleMax: 60, seoDescriptionMax: 160 });
+  await expect(page.getByText('11 / 20 000 tecken · sparade', { exact: false })).toBeVisible();
+});
+
 for (const language of ['sv', 'en'] as const) {
-  for (const tab of ['profile', 'security', 'team', 'billing'] as const) {
+  test(`the location form passes axe, ${language}`, async ({ page }) => {
+    const { problems } = await open(page, '/settings?tab=locations', { language });
+    await page.locator('#main li').first().getByRole('button').filter({ visible: true }).filter({ hasText: language === 'sv' ? 'Redigera' : 'Edit' }).click();
+    await expect(page.getByRole('dialog').getByRole('checkbox').first()).toBeVisible();
+    await page.waitForTimeout(400);
+    await expectNoAxeViolations(page, '[role=dialog]');
+    expect(problems).toEqual([]);
+  });
+}
+
+for (const language of ['sv', 'en'] as const) {
+  for (const tab of ['business', 'locations', 'content-guidelines', 'profile', 'security', 'team', 'billing'] as const) {
     test(`Settings → ${tab} passes axe, ${language}`, async ({ page }) => {
       const { problems } = await open(page, `/settings?tab=${tab}`, { language, routes: tab === 'billing' ? billingApi(PAYING) : {} });
       await expect(page.locator('#main [role=tabpanel]:not([hidden]) [data-slot=card]').first()).toBeVisible();

@@ -1,301 +1,332 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
-import { useTranslations } from 'use-intl';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { WEEKDAYS } from '@tradeloom/contracts';
-import { locationApi, ApiError } from '@/lib/api';
-import { Button, Card, CardHeader, Modal } from '@/components/legacy';
+import { ChevronDown, ChevronUp, MapPin, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { useForm, useFormState, useWatch, type Control } from 'react-hook-form';
+import { useTranslations } from 'use-intl';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ConfirmRemove } from '@/components/ui/confirm-remove';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Form, FormError, FormField, FormItem } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { LoadFailed } from '@/components/ui/load-failed';
+import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Switch } from '@/components/ui/switch';
+import { toast } from '@/components/ui/toast';
 import type { OpeningHours, ShopLocation, Weekday } from '@/types';
+import { hoursSummary, locationFormSchema, toLocationForm, toLocationRequest, type LocationForm } from './location-form';
+import { useDeleteLocation, useLocations, useReorderLocations, useSaveLocation } from './use-shop-settings';
 
-const inputClass =
-  'block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm';
+/** The location being edited: a new one or one of the list */
+type Editing = { location: ShopLocation | null };
 
-// "Mon 10:00–18:00 · Sat 11:00–16:00": a day with several periods shows them all; day names from weekdays.short
-const hoursSummary = (hours: OpeningHours, dayName: (day: Weekday) => string, none: string) => {
-  const open = WEEKDAYS.filter((day) => (hours[day] ?? []).length > 0);
-  if (open.length === 0) return none;
-  return open.map((day) => `${dayName(day)} ${(hours[day] ?? []).map((p) => `${p.opens}–${p.closes}`).join(', ')}`).join(' · ');
-};
-
-/** The Locations tab: the shop's locations in display order, each with an edit form. */
-export function LocationsTab({ getToken }: { getToken: () => string | null }) {
+/**
+ * Settings → Locations: where customers find the shop, in the order the chat and the store list
+ * them. Admins add, change, move and remove; Staff read.
+ */
+export function LocationsTab({ canEdit }: { canEdit: boolean }) {
   const t = useTranslations('settings.locations');
-  const tc = useTranslations('common');
-  const tw = useTranslations('weekdays');
-  const [locations, setLocations] = useState<ShopLocation[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  // null: closed; 'new': a new location; otherwise the location edited
-  const [editing, setEditing] = useState<ShopLocation | 'new' | null>(null);
+  const locations = useLocations();
+  const reorder = useReorderLocations();
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const list = locations.data;
 
-  const fetchLocations = useCallback(
-    (token: string) =>
-      locationApi
-        .getAll(token)
-        .then(setLocations)
-        .catch((err: unknown) => setError(err instanceof Error ? err.message : t('loadFailed')))
-        .finally(() => setIsLoading(false)),
-    [t],
-  );
-
-  useEffect(() => {
-    const token = getToken();
-    if (token) fetchLocations(token);
-  }, [getToken, fetchLocations]);
-
-  const loadLocations = () => {
-    const token = getToken();
-    if (!token) return;
-    setIsLoading(true);
-    setError(null);
-    fetchLocations(token);
-  };
-
-  const move = async (index: number, offset: number) => {
-    const token = getToken();
-    if (!token) return;
-    const ids = locations.map((location) => location.id);
+  const move = (index: number, offset: number) => {
+    if (!list) return;
+    const ids = list.map((location) => location.id);
     [ids[index], ids[index + offset]] = [ids[index + offset], ids[index]];
-    try {
-      setLocations(await locationApi.reorder(token, ids));
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('reorderFailed'));
-    }
-  };
-
-  const remove = async (location: ShopLocation) => {
-    const token = getToken();
-    if (!token || !window.confirm(t('confirmDelete', { name: location.name }))) return;
-    try {
-      await locationApi.delete(token, location.id);
-      loadLocations();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('deleteFailed'));
-    }
+    reorder.mutate(ids, { onError: (error) => toast.error(error instanceof Error ? error.message : t('reorderFailed')) });
   };
 
   return (
-    <Card>
-      <div className="flex items-start justify-between gap-4">
-        <CardHeader title={t('title')} description={t('description')} />
-        <Button size="sm" onClick={() => setEditing('new')}>
-          {t('add')}
-        </Button>
-      </div>
+    <Card className="max-w-3xl">
+      <CardHeader>
+        <CardTitle>{t('title')}</CardTitle>
+        {canEdit && list && list.length > 0 && (
+          <Button size="sm" onClick={() => setEditing({ location: null })}>
+            <Plus aria-hidden="true" />
+            {t('add')}
+          </Button>
+        )}
+        <CardDescription>{t('description')}</CardDescription>
+      </CardHeader>
 
-      {error && <div className="mb-4 px-4 py-3 rounded-lg text-sm bg-red-50 text-red-700 border border-red-200">{error}</div>}
-
-      {isLoading ? (
-        <p className="py-8 text-center text-sm text-gray-500">{tc('loading')}</p>
-      ) : locations.length === 0 ? (
-        <p className="py-8 text-center text-sm text-gray-500">{t('none')}</p>
+      {locations.isError && !list ? (
+        <LoadFailed message={t('loadFailed')} onRetry={() => void locations.refetch()} />
+      ) : !list ? (
+        <Skeleton className="h-32" />
+      ) : list.length === 0 ? (
+        <EmptyState
+          icon={MapPin}
+          title={t('none')}
+          action={canEdit ? <Button onClick={() => setEditing({ location: null })}>{t('add')}</Button> : undefined}
+        >
+          {t('noneText')}
+        </EmptyState>
       ) : (
-        <ul className="divide-y divide-gray-100">
-          {locations.map((location, index) => (
-            <li key={location.id} className="py-3 flex items-start gap-3">
-              <div className="flex flex-col">
-                <button type="button" aria-label={t('moveUp', { name: location.name })} disabled={index === 0} onClick={() => move(index, -1)} className="px-1 text-gray-500 hover:text-gray-700 disabled:opacity-30">
-                  ▲
-                </button>
-                <button
-                  type="button"
-                  aria-label={t('moveDown', { name: location.name })}
-                  disabled={index === locations.length - 1}
-                  onClick={() => move(index, 1)}
-                  className="px-1 text-gray-500 hover:text-gray-700 disabled:opacity-30"
-                >
-                  ▼
-                </button>
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900">
-                  {location.name}
-                  {!location.isActive && <span className="ml-2 text-xs font-normal text-gray-500">(inactive)</span>}
-                </p>
-                <p className="text-xs text-gray-500">
-                  {location.street}
-                  {location.district ? `, ${location.district}` : ''} · {location.postalCode} {location.city}
-                </p>
-                <p className="text-xs text-gray-500">{hoursSummary(location.openingHours, (day) => tw(`short.${day}`), t('noHours'))}</p>
-              </div>
-              <div className="flex gap-2">
-                <Button size="sm" variant="secondary" onClick={() => setEditing(location)}>
-                  {t('edit')}
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => remove(location)}>
-                  {t('delete')}
-                </Button>
-              </div>
-            </li>
+        <ul className="divide-y divide-border rounded-xl border border-border">
+          {list.map((location, index) => (
+            <LocationRow
+              key={location.id}
+              location={location}
+              canEdit={canEdit}
+              first={index === 0}
+              last={index === list.length - 1}
+              moving={reorder.isPending}
+              onMove={(offset) => move(index, offset)}
+              onEdit={() => setEditing({ location })}
+            />
           ))}
         </ul>
       )}
+      {!canEdit && <p className="text-sm text-muted-foreground">{t('adminsOnly')}</p>}
 
-      <Modal isOpen={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? t('add') : t('editTitle')} size="2xl">
-        {editing !== null && (
-          <LocationForm
-            key={editing === 'new' ? 'new' : editing.id}
-            location={editing === 'new' ? null : editing}
-            getToken={getToken}
-            onSaved={() => {
-              setEditing(null);
-              loadLocations();
-            }}
-          />
-        )}
-      </Modal>
+      <Sheet open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
+        <SheetContent className="sm:max-w-xl">
+          {editing ? (
+            <LocationSheet key={editing.location?.id ?? 'new'} location={editing.location} onDone={() => setEditing(null)} />
+          ) : (
+            <SheetTitle className="sr-only">{t('add')}</SheetTitle>
+          )}
+        </SheetContent>
+      </Sheet>
     </Card>
   );
 }
 
-function LocationForm({
+function LocationRow({
   location,
-  getToken,
-  onSaved,
+  canEdit,
+  first,
+  last,
+  moving,
+  onMove,
+  onEdit,
 }: {
-  location: ShopLocation | null;
-  getToken: () => string | null;
-  onSaved: () => void;
+  location: ShopLocation;
+  canEdit: boolean;
+  first: boolean;
+  last: boolean;
+  moving: boolean;
+  onMove: (offset: number) => void;
+  onEdit: () => void;
 }) {
   const t = useTranslations('settings.locations');
-  const tc = useTranslations('common');
   const tw = useTranslations('weekdays');
-  const [formData, setFormData] = useState({
-    name: location?.name ?? '',
-    slug: location?.slug ?? '',
-    street: location?.street ?? '',
-    district: location?.district ?? '',
-    postalCode: location?.postalCode ?? '',
-    city: location?.city ?? '',
-    country: location?.country ?? 'SE',
-    phone: location?.phone ?? '',
-    email: location?.email ?? '',
-    latitude: location?.latitude?.toString() ?? '',
-    longitude: location?.longitude?.toString() ?? '',
-    isActive: location?.isActive ?? true,
-  });
-  const [hours, setHours] = useState<OpeningHours>(location?.openingHours ?? {});
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const remove = useDeleteLocation();
+  const hours = hoursSummary(location.openingHours as OpeningHours, (day) => tw(`short.${day}`));
+  return (
+    <li className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start">
+      {canEdit && (
+        <div className="hidden flex-col sm:flex">
+          <Button size="icon" variant="ghost" className="size-7" aria-label={t('moveUp', { name: location.name })} disabled={first || moving} onClick={() => onMove(-1)}>
+            <ChevronUp aria-hidden="true" />
+          </Button>
+          <Button size="icon" variant="ghost" className="size-7" aria-label={t('moveDown', { name: location.name })} disabled={last || moving} onClick={() => onMove(1)}>
+            <ChevronDown aria-hidden="true" />
+          </Button>
+        </div>
+      )}
+      <div className="min-w-0 flex-1 text-sm">
+        <p className="flex flex-wrap items-center gap-2 font-medium">
+          {location.name}
+          {!location.isActive && <Badge tone="neutral">{t('inactive')}</Badge>}
+        </p>
+        <p className="text-muted-foreground">
+          {location.street}
+          {location.district ? `, ${location.district}` : ''}, {location.postalCode} {location.city}
+        </p>
+        <p className="text-muted-foreground">{hours ?? t('noHours')}</p>
+      </div>
+      {canEdit && (
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {/* On a phone the order buttons sit with the others */}
+          <Button size="icon" variant="outline" className="sm:hidden" aria-label={t('moveUp', { name: location.name })} disabled={first || moving} onClick={() => onMove(-1)}>
+            <ChevronUp aria-hidden="true" />
+          </Button>
+          <Button size="icon" variant="outline" className="sm:hidden" aria-label={t('moveDown', { name: location.name })} disabled={last || moving} onClick={() => onMove(1)}>
+            <ChevronDown aria-hidden="true" />
+          </Button>
+          <Button size="sm" variant="outline" aria-label={t('editNamed', { name: location.name })} onClick={onEdit}>
+            {t('edit')}
+          </Button>
+          <ConfirmRemove
+            label={t('delete')}
+            ariaLabel={t('removeNamed', { name: location.name })}
+            title={t('removeTitle')}
+            description={t('confirmDelete', { name: location.name })}
+            onConfirm={() => remove.mutateAsync(location.id)}
+            done={t('removed', { name: location.name })}
+            failed={t('deleteFailed')}
+          />
+        </div>
+      )}
+    </li>
+  );
+}
 
-  const set = (field: keyof typeof formData) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setFormData({ ...formData, [field]: e.target.value });
+function LocationSheet({ location, onDone }: { location: ShopLocation | null; onDone: () => void }) {
+  const t = useTranslations('settings.locations');
+  const tc = useTranslations('common');
+  const form = useForm<LocationForm>({ resolver: zodResolver(locationFormSchema), defaultValues: toLocationForm(location) });
+  const save = useSaveLocation();
+  const [error, setError] = useState('');
 
-  // The form edits a day's first period; further ones (saved through the API) are kept
-  const setDay = (day: Weekday, open: boolean, opens = '10:00', closes = '18:00') =>
-    setHours({ ...hours, [day]: open ? [{ opens, closes }, ...(hours[day] ?? []).slice(1)] : [] });
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const token = getToken();
-    if (!token) return;
-    setIsSaving(true);
-    setError(null);
-    const orNull = (value: string) => value.trim() || null;
-    const coordinate = (value: string) => (value.trim() ? Number(value.replace(',', '.')) : null);
-    const data = {
-      name: formData.name,
-      street: formData.street,
-      district: orNull(formData.district),
-      postalCode: formData.postalCode,
-      city: formData.city,
-      country: formData.country.trim().toUpperCase(),
-      phone: orNull(formData.phone),
-      email: orNull(formData.email),
-      latitude: coordinate(formData.latitude),
-      longitude: coordinate(formData.longitude),
-      openingHours: hours,
-      isActive: formData.isActive,
-    };
+  const submit = form.handleSubmit(async (values) => {
+    setError('');
     try {
-      if (location) await locationApi.update(token, location.id, { ...data, slug: formData.slug || undefined });
-      else await locationApi.create(token, { ...data, slug: formData.slug || undefined });
-      onSaved();
+      await save.mutateAsync({ id: location?.id ?? null, data: toLocationRequest(values) });
+      toast.success(t('saved'));
+      onDone();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t('saveFailed'));
-    } finally {
-      setIsSaving(false);
+      setError(err instanceof Error ? err.message : t('saveFailed'));
     }
+  });
+
+  const text = (name: Exclude<keyof LocationForm, 'hours' | 'isActive'>, label: string, props: React.ComponentProps<typeof Input> & { optional?: boolean; description?: string } = {}) => {
+    const { optional, description, ...inputProps } = props;
+    return (
+      <FormField
+        control={form.control}
+        name={name}
+        render={({ field }) => (
+          <FormItem label={label} optional={optional} description={description}>
+            <Input {...inputProps} {...field} />
+          </FormItem>
+        )}
+      />
+    );
   };
 
-  const field = (id: keyof typeof formData, label: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
-    <div>
-      <label htmlFor={`location-${id}`} className="block text-sm font-medium text-gray-700 mb-1">
-        {label}
-      </label>
-      <input id={`location-${id}`} type="text" value={formData[id] as string} onChange={set(id)} className={inputClass} {...props} />
-    </div>
-  );
-
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      {error && <div className="px-4 py-3 rounded-lg text-sm bg-red-50 text-red-700 border border-red-200">{error}</div>}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {field('name', t('name'), { required: true, maxLength: 200 })}
-        {field('slug', t('slug'), { maxLength: 100, pattern: '[a-z0-9-]+' })}
-        {field('street', t('street'), { required: true, maxLength: 200 })}
-        {field('district', t('district'), { maxLength: 100 })}
-        {field('postalCode', t('postalCode'), { required: true, maxLength: 20 })}
-        {field('city', t('city'), { required: true, maxLength: 100 })}
-        {field('country', t('country'), { required: true, maxLength: 2, pattern: '[A-Za-z]{2}' })}
-        {field('phone', t('phone'), { type: 'tel', maxLength: 50 })}
-        {field('email', t('email'), { type: 'email', maxLength: 200 })}
-        <div className="grid grid-cols-2 gap-2">
-          {field('latitude', t('latitude'), { inputMode: 'decimal' })}
-          {field('longitude', t('longitude'), { inputMode: 'decimal' })}
+    <>
+      <SheetHeader>
+        <SheetTitle>{location ? t('editTitle') : t('add')}</SheetTitle>
+        <SheetDescription>{t('sheetDescription')}</SheetDescription>
+      </SheetHeader>
+      <Form {...form}>
+        <form onSubmit={submit} noValidate className="flex flex-1 flex-col gap-6">
+          <div className="grid gap-5 sm:grid-cols-2">
+            {text('name', t('name'), { maxLength: 200 })}
+            {text('slug', t('slug'), { maxLength: 100, optional: true, description: t('slugHint') })}
+          </div>
+
+          <fieldset className="grid gap-5 sm:grid-cols-2">
+            <legend className="mb-3 text-sm font-semibold">{t('address')}</legend>
+            {text('street', t('street'), { maxLength: 200, autoComplete: 'street-address' })}
+            {text('district', t('district'), { maxLength: 100, optional: true })}
+            {text('postalCode', t('postalCode'), { maxLength: 20, autoComplete: 'postal-code' })}
+            {text('city', t('city'), { maxLength: 100, autoComplete: 'address-level2' })}
+            {text('country', t('country'), { maxLength: 2, autoCapitalize: 'characters', description: t('countryHint'), className: 'w-20' })}
+            <div className="grid grid-cols-2 gap-3">
+              {text('latitude', t('latitude'), { inputMode: 'decimal', optional: true })}
+              {text('longitude', t('longitude'), { inputMode: 'decimal', optional: true })}
+            </div>
+          </fieldset>
+
+          <fieldset className="grid gap-5 sm:grid-cols-2">
+            <legend className="mb-3 text-sm font-semibold">{t('contact')}</legend>
+            {text('phone', t('phone'), { type: 'tel', maxLength: 50, optional: true, description: t('phoneHint') })}
+            {text('email', t('email'), { type: 'email', maxLength: 200, optional: true, description: t('emailHint') })}
+          </fieldset>
+
+          <OpeningHoursFields control={form.control} />
+
+          <FormField
+            control={form.control}
+            name="isActive"
+            render={({ field }) => (
+              <FormItem layout="inline" label={t('active')} description={t('activeHint')}>
+                <Switch checked={field.value} onCheckedChange={field.onChange} onBlur={field.onBlur} />
+              </FormItem>
+            )}
+          />
+
+          <FormError>{error}</FormError>
+          <SheetFooter>
+            <Button type="button" variant="outline" onClick={onDone}>
+              {tc('cancel')}
+            </Button>
+            <Button type="submit" loading={save.isPending}>
+              {tc('save')}
+            </Button>
+          </SheetFooter>
+        </form>
+      </Form>
+    </>
+  );
+}
+
+/** One row per day: open or closed, and the first period's times; further periods are kept as they are */
+function OpeningHoursFields({ control }: { control: Control<LocationForm> }) {
+  const t = useTranslations('settings.locations');
+  return (
+    <fieldset className="flex flex-col gap-1">
+      <legend className="mb-3 text-sm font-semibold">{t('openingHours')}</legend>
+      {WEEKDAYS.map((day) => (
+        <DayRow key={day} day={day} control={control} />
+      ))}
+    </fieldset>
+  );
+}
+
+function DayRow({ day, control }: { day: Weekday; control: Control<LocationForm> }) {
+  const t = useTranslations('settings.locations');
+  const tw = useTranslations('weekdays');
+  const row = useWatch({ control, name: `hours.${day}` });
+  const { errors } = useFormState({ control, name: `hours.${day}` });
+  const error = errors.hours?.[day]?.message;
+  const dayName = tw(`long.${day}`);
+  const checkboxId = `location-day-${day}`;
+  const errorId = `location-day-${day}-error`;
+  return (
+    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-1 text-sm">
+      <FormField
+        control={control}
+        name={`hours.${day}.open`}
+        render={({ field }) => (
+          <div className="flex min-h-9 items-center gap-2">
+            <Checkbox id={checkboxId} checked={field.value} onCheckedChange={(checked) => field.onChange(checked === true)} />
+            <Label htmlFor={checkboxId} className="font-normal">
+              {dayName}
+            </Label>
+          </div>
+        )}
+      />
+      {row.open ? (
+        <div className="flex items-center gap-2">
+          <FormField
+            control={control}
+            name={`hours.${day}.opens`}
+            render={({ field }) => (
+              <Input type="time" aria-label={t('opens', { day: dayName })} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} className="max-w-36 min-w-0 flex-1" {...field} />
+            )}
+          />
+          <span aria-hidden="true">–</span>
+          <FormField
+            control={control}
+            name={`hours.${day}.closes`}
+            render={({ field }) => (
+              <Input type="time" aria-label={t('closes', { day: dayName })} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined} className="max-w-36 min-w-0 flex-1" {...field} />
+            )}
+          />
         </div>
-      </div>
-
-      <fieldset>
-        <legend className="block text-sm font-medium text-gray-700 mb-2">{t('openingHours')}</legend>
-        <div className="space-y-2">
-          {WEEKDAYS.map((day) => {
-            const periods = hours[day] ?? [];
-            const open = periods.length > 0;
-            return (
-              <div key={day} className="flex items-center gap-3 text-sm">
-                <label className="w-32 flex items-center gap-2">
-                  <input type="checkbox" checked={open} onChange={(e) => setDay(day, e.target.checked)} />
-                  {tw(`long.${day}`)}
-                </label>
-                {open ? (
-                  <>
-                    <input
-                      type="time"
-                      aria-label={t('opens', { day: tw(`long.${day}`) })}
-                      value={periods[0].opens}
-                      onChange={(e) => setDay(day, true, e.target.value, periods[0].closes)}
-                      className="px-2 py-1 border border-gray-300 rounded"
-                    />
-                    <span>–</span>
-                    <input
-                      type="time"
-                      aria-label={t('closes', { day: tw(`long.${day}`) })}
-                      value={periods[0].closes}
-                      onChange={(e) => setDay(day, true, periods[0].opens, e.target.value)}
-                      className="px-2 py-1 border border-gray-300 rounded"
-                    />
-                    {periods.length > 1 && <span className="text-xs text-gray-500">{t('morePeriods', { count: periods.length - 1 })}</span>}
-                  </>
-                ) : (
-                  <span className="text-gray-500">{t('closed')}</span>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </fieldset>
-
-      <label className="flex items-center gap-2 text-sm text-gray-700">
-        <input type="checkbox" checked={formData.isActive} onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })} />
-        {t('active')}
-      </label>
-
-      <div className="flex justify-end">
-        <Button type="submit" isLoading={isSaving}>
-          {tc('save')}
-        </Button>
-      </div>
-    </form>
+      ) : (
+        <span className="text-muted-foreground">{t('closed')}</span>
+      )}
+      {row.open && row.more.length > 0 && <p className="col-start-2 text-xs text-muted-foreground">{t('morePeriods', { count: row.more.length })}</p>}
+      {error && (
+        <p id={errorId} className="col-start-2 text-xs font-medium text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
   );
 }

@@ -34,6 +34,7 @@ import { withContract } from '@/lib/form-contract';
 import { useLeaveGuard } from '@/lib/use-leave-guard';
 import type { User } from '@/types';
 import { myDataFileName } from './my-data';
+import { SaveBar } from './SaveBar';
 
 const BROWSER = 'browser';
 
@@ -128,12 +129,7 @@ function ProfileCard({ user }: { user: User }) {
             )}
           />
           <FormError>{error}</FormError>
-          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
-            {form.formState.isDirty && <p className="text-sm text-muted-foreground">{t('unsaved')}</p>}
-            <Button type="submit" loading={saving}>
-              {t('save')}
-            </Button>
-          </div>
+          <SaveBar unsaved={form.formState.isDirty} saving={saving} label={t('save')} />
         </form>
       </Form>
     </Card>

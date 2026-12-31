@@ -16,7 +16,7 @@ import { useListState } from '@/lib/use-list-state';
 import type { Messages } from '@/i18n/messages';
 import { ApiTokensTab } from './ApiTokensTab';
 import { BillingTab } from './BillingTab';
-import { BusinessProfileTab } from './BusinessProfileForm';
+import { BusinessTab } from './BusinessTab';
 import { ContentGuidelinesTab } from './ContentGuidelinesTab';
 import { EmailTemplatesTab } from './EmailTemplatesTab';
 import { ImageStorageTab } from './ImageStorageTab';
@@ -169,15 +169,15 @@ function TabPanel({
       return <TeamTab />;
     case 'billing':
       return <BillingTab afterCheckout={returned.checkout} afterPack={returned.pack} />;
-    // Not moved yet (dashboard-redesign.md step 4f, later parts): the token and their own errors
     case 'business':
-      return <BusinessProfileTab getToken={getToken} />;
+      return <BusinessTab canEdit={isAdmin} />;
     case 'locations':
-      return <LocationsTab getToken={getToken} />;
+      return <LocationsTab canEdit={isAdmin} />;
+    case 'content-guidelines':
+      return <ContentGuidelinesTab canEdit={isAdmin} />;
+    // Not moved yet (dashboard-redesign.md step 4f, part 3): the token and their own errors
     case 'emails':
       return <EmailTemplatesTab getToken={getToken} canEdit={isAdmin} />;
-    case 'content-guidelines':
-      return <ContentGuidelinesTab getToken={getToken} canEdit={isAdmin} />;
     case 'images':
       return <ImageStorageTab getToken={getToken} />;
     case 'api-tokens':

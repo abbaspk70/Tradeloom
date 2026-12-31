@@ -387,14 +387,6 @@
       "table": 1,
       "colour": 39
     },
-    "src/components/settings/BusinessProfileForm.tsx": {
-      "field": 7,
-      "colour": 24
-    },
-    "src/components/settings/ContentGuidelinesTab.tsx": {
-      "field": 3,
-      "colour": 17
-    },
     "src/components/settings/EmailTemplatesTab.tsx": {
       "field": 2,
       "button": 2,
@@ -403,11 +395,6 @@
     "src/components/settings/ImageStorageTab.tsx": {
       "field": 2,
       "colour": 9
-    },
-    "src/components/settings/LocationsTab.tsx": {
-      "field": 5,
-      "button": 2,
-      "colour": 27
     },
     "src/components/trade-in/BasePricesTab.tsx": {
       "field": 2,

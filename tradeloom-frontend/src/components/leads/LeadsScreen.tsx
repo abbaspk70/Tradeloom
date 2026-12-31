@@ -18,7 +18,8 @@ import { useListState } from '@/lib/use-list-state';
 import { LeadSheet } from './LeadSheet';
 import { LeadStatusBadge } from './LeadStatusBadge';
 import { LEAD_FILTERS, LEADS_LIST, leadsFiltered } from './leads-list';
-import { useLeadsPage, useLocations } from './use-leads';
+import { useLocations } from '@/components/settings/use-shop-settings';
+import { useLeadsPage } from './use-leads';
 
 // The Select's value for every location ('' is not a value Radix allows)
 const ALL_LOCATIONS = 'all';

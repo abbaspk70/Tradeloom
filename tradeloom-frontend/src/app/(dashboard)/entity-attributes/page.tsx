@@ -11,7 +11,7 @@ import type {
   AttributeDataType,
   AttributeImportResult,
 } from '@/types';
-import { PageHeader, Card, Button, Modal } from '@/components/ui';
+import { PageHeader, Card, Button, Modal } from '@/components/legacy';
 import { AttributeImportModal, AttributeValueManager } from '@/components/entity-attributes';
 import { attributesCSV, parseAttributeCSV } from '@/components/entity-attributes/attribute-csv';
 import type { ParsedAttributeCSV } from '@/components/entity-attributes/attribute-csv';

@@ -6,7 +6,7 @@ import { SUBSCRIPTION_STATE_LABELS } from '@tradeloom/contracts';
 import { useAuth } from '@/contexts/AuthContext';
 import { ownerApi } from '@/lib/api';
 import type { OwnerBilling, OwnerPayingShop, PageMeta } from '@/types';
-import { Card, EmptyState, PageHeader, Pagination } from '@/components/ui';
+import { Card, EmptyState, PageHeader, Pagination } from '@/components/legacy';
 import { formatAmount } from '@/lib/plan-prices';
 import { CompanyDetailsCard } from '@/components/owner/CompanyDetailsCard';
 import {

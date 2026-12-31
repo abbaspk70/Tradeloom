@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'use-intl';
-import { Button, Modal } from '@/components/ui';
+import { Button, Modal } from '@/components/legacy';
 import type { AttributeImportResult } from '@/types';
 import { importErrorText } from '@/lib/api/error-text';
 

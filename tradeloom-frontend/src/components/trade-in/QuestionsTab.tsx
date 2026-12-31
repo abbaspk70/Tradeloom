@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { tradeInApi } from '@/lib/api';
-import { Button, Card } from '@/components/ui';
+import { Button, Card } from '@/components/legacy';
 import { QuestionFormModal } from './QuestionFormModal';
 import { whereLabel } from './question-form';
 import type { TradeInQuestion, UpdateTradeInQuestionData } from '@/types';

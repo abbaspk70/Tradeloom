@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { serviceApi } from '@/lib/api';
-import { Card, CardHeader, PageHeader, Pagination } from '@/components/ui';
+import { Card, CardHeader, PageHeader, Pagination } from '@/components/legacy';
 import { CoverageEntityTable } from '@/components/services/CoverageEntityTable';
 import type { CoverageEntity, CoverageEntityQuery, CoverageSummary, PageMeta } from '@/types';
 import { useLocaleTag } from '@/i18n/use-locale-tag';

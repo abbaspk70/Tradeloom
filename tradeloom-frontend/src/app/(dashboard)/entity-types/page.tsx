@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { entityTypeApi } from '@/lib/api';
 import type { EntityType, CreateEntityTypeData, UpdateEntityTypeData } from '@/types';
-import { PageHeader, Card, Button, Modal } from '@/components/ui';
+import { PageHeader, Card, Button, Modal } from '@/components/legacy';
 
 export default function EntityTypesPage() {
   const t = useTranslations('entityTypes');

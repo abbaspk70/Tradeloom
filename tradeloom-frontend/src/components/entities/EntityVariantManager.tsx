@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { entityAttributeValueApi, entityAttributeApi } from '@/lib/api';
 import type { Entity, EntityAttributeValue, EntityAttribute } from '@/types';
-import { PageHeader, Card, Button, Modal } from '@/components/ui';
+import { PageHeader, Card, Button, Modal } from '@/components/legacy';
 
 interface EntityAttributeManagerProps {
   entity: Entity;

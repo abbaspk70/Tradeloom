@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl';
 import { ImageCopyFailures } from '@/components/import-export/ImageCopyFailures';
 import { useAuth } from '@/contexts/AuthContext';
 import { businessProfileApi, nodeApi, nodeGroupApi, entityApi, nodeTypeApi, ApiError } from '@/lib/api';
-import { PageHeader, Card, Button, EmptyState, Modal } from '@/components/ui';
+import { PageHeader, Card, Button, EmptyState, Modal } from '@/components/legacy';
 import { NodeTreeView, NodeDetails, NodeForm } from '@/components/nodes';
 import { ImportExportDrawer } from '@/components/import-export/ImportExportDrawer';
 import { spreadsheetRows } from '@/components/import-export/parse-csv-file';

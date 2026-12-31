@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useCallback } from 'react';
 import { useTranslations } from 'use-intl';
-import { Button } from '@/components/ui';
+import { Button } from '@/components/legacy';
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import { businessProfileApi } from '@/lib/api';
 import { MissingColumnsError, parseCSVFile } from './parse-csv-file';

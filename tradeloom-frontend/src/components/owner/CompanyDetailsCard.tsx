@@ -4,7 +4,7 @@ import { BRAND_NAME } from '@tradeloom/brand';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { companyApi, ownerApi } from '@/lib/api';
-import { Button, Card } from '@/components/ui';
+import { Button, Card } from '@/components/legacy';
 import { companyChanged } from '@/components/company/use-company';
 import { COMPANY_FIELDS, companyForm, companyFromForm, type CompanyForm } from './company-form';
 

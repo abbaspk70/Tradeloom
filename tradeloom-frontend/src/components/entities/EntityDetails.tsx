@@ -3,7 +3,7 @@
 import React from 'react';
 import type { EntityTreeNode } from '@/types';
 import { useTranslations } from 'use-intl';
-import { Button, Thumbnail } from '@/components/ui';
+import { Button, Thumbnail } from '@/components/legacy';
 import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { SHOP_TIME_ZONE } from '@/lib/shop-time';
 

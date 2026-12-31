@@ -7,7 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { authApi, ApiError } from '@/lib/api';
 import type { User } from '@/types';
 import type { Messages } from '@/i18n/messages';
-import { PageHeader, Card, CardHeader, Button } from '@/components/ui';
+import { PageHeader, Card, CardHeader, Button } from '@/components/legacy';
 import { BusinessProfileTab } from '@/components/settings/BusinessProfileForm';
 import { LocationsTab } from '@/components/settings/LocationsTab';
 import { ImageStorageTab } from '@/components/settings/ImageStorageTab';

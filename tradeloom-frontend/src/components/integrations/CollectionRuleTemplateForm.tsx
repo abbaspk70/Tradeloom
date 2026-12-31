@@ -17,8 +17,8 @@ import {
   nodeTypeApi,
 } from '@/lib/api';
 import type { IntegrationProvider } from '@/types';
-import { Button } from '@/components/ui';
-import { useEscapeKey } from '@/components/ui/use-escape-key';
+import { Button } from '@/components/legacy';
+import { useEscapeKey } from '@/components/legacy/use-escape-key';
 
 interface TypeOption {
   key: string;

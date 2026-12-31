@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'use-intl';
 import { chatApi } from '@/lib/api';
-import { Modal } from '@/components/ui';
+import { Modal } from '@/components/legacy';
 import { ConversationMessages, formatChatTime } from './ConversationMessages';
 import { LEAD_STATUS_COLORS } from './chat-lead';
 import { useLeadLabels } from './use-lead-labels';

@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl';
 import { Suspense, useCallback, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { PageHeader } from '@/components/ui';
+import { PageHeader } from '@/components/legacy';
 import { ChatSettingsTab } from '@/components/chat/ChatSettingsTab';
 import { ChatLookTab } from '@/components/chat/ChatLookTab';
 import { ChatWebsiteTab } from '@/components/chat/ChatWebsiteTab';

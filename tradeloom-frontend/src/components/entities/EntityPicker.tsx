@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { entityApi } from '@/lib/api';
-import { SearchableSelect } from '@/components/ui';
-import type { SearchableSelectOption } from '@/components/ui';
+import { SearchableSelect } from '@/components/legacy';
+import type { SearchableSelectOption } from '@/components/legacy';
 import type { Entity } from '@/types';
 import { useEntitySearch } from './useEntitySearch';
 

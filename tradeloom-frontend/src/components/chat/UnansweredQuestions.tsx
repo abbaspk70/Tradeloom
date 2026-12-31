@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'use-intl';
 import { chatApi } from '@/lib/api';
-import { Card } from '@/components/ui';
+import { Card } from '@/components/legacy';
 import { ConversationModal } from './ConversationModal';
 import { formatChatTime } from './ConversationMessages';
 import type { ChatUnanswered } from '@/types';

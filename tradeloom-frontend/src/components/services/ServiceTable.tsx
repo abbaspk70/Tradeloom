@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'use-intl';
-import { Pagination } from '@/components/ui';
+import { Pagination } from '@/components/legacy';
 import type { PageMeta, Service } from '@/types';
 import { EditIcon, TrashIcon } from './icons';
 import { usePartAvailability } from './part-availability';

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useTranslations } from 'use-intl';
-import { Card, Button } from '@/components/ui';
+import { Card, Button } from '@/components/legacy';
 import type { ExternalConnection } from '@/types';
 
 interface ConnectionListProps {

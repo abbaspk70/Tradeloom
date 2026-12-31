@@ -6,7 +6,7 @@ import { useIntegrationLabels } from './use-integration-labels';
 import type { TemplateCheck as Report, TemplateMismatch } from '@tradeloom/contracts';
 import { shopifyApi } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
-import { Button } from '@/components/ui';
+import { Button } from '@/components/legacy';
 
 
 /**

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { chatApi } from '@/lib/api';
-import { Card, Pagination } from '@/components/ui';
+import { Card, Pagination } from '@/components/legacy';
 import { ConversationModal } from './ConversationModal';
 import { formatChatTime } from './ConversationMessages';
 import { useLeadLabels } from './use-lead-labels';

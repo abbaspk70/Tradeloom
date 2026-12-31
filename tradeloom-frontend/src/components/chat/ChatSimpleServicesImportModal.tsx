@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl';
 import { chatApi, ApiError } from '@/lib/api';
 import { parseCSV } from '@/lib/csv';
 import type { ChatSimpleServiceImportResult, SaveChatSimpleServiceData } from '@/types';
-import { Button, Modal } from '@/components/ui';
+import { Button, Modal } from '@/components/legacy';
 import { SIMPLE_SERVICE_COLUMNS, readSimpleServiceCsv, type SimpleServiceCsvProblem } from './simple-service-csv';
 import { contractText } from '@/lib/api/error-text';
 

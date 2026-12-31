@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'use-intl';
-import { Modal } from '@/components/ui';
+import { Modal } from '@/components/legacy';
 import { useAuth } from '@/contexts/AuthContext';
 import { serviceApi } from '@/lib/api';
 import type { RenameServicesPreview } from '@/types';

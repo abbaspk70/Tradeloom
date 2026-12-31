@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { DEFAULT_CURRENCY, LOCALES } from '@tradeloom/contracts';
 import { businessProfileApi, ApiError } from '@/lib/api';
-import { Button, Card, CardHeader } from '@/components/ui';
+import { Button, Card, CardHeader } from '@/components/legacy';
 import type { BusinessProfile, Locale } from '@/types';
 
 // Each language in its own name, as language pickers show them

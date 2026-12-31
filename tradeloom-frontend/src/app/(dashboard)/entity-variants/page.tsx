@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { entityVariantApi } from '@/lib/api';
 import type { EntityVariant, CreateEntityVariantData, UpdateEntityVariantData, Entity } from '@/types';
-import { PageHeader, Card, Button, Modal, Pagination } from '@/components/ui';
+import { PageHeader, Card, Button, Modal, Pagination } from '@/components/legacy';
 import { useEntitySearch } from '@/components/entities/useEntitySearch';
 
 export default function EntityVariantsPage() {

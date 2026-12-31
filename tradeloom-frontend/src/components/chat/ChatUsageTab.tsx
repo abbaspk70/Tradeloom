@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'use-intl';
 import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { chatApi } from '@/lib/api';
-import { Card, CardHeader } from '@/components/ui';
+import { Card, CardHeader } from '@/components/legacy';
 import { monthLabel, usageShare } from './chat-usage';
 import type { ChatMonthStatistics, ChatStatistics } from '@/types';
 

@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl';
 import { useLocaleTag } from '@/i18n/use-locale-tag';
 import type { DeleteUnusedStoredImagesResult, UnusedStoredImages } from '@tradeloom/contracts';
 import { imageApi } from '@/lib/api';
-import { Button, Card, CardHeader, Thumbnail } from '@/components/ui';
+import { Button, Card, CardHeader, Thumbnail } from '@/components/legacy';
 
 // The API deletes up to 100 images per request
 const DELETE_CHUNK = 100;

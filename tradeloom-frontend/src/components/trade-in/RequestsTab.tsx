@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { tradeInApi } from '@/lib/api';
-import { Card, Pagination } from '@/components/ui';
+import { Card, Pagination } from '@/components/legacy';
 import { RequestModal } from './RequestModal';
 import { REQUEST_STATUSES, STATUS_COLORS, formatKr } from './trade-in-request';
 import { useLocaleTag } from '@/i18n/use-locale-tag';

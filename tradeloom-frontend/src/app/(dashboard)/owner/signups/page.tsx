@@ -6,7 +6,7 @@ import { TENANT_APPROVAL_LABELS, TenantApprovalValues } from '@tradeloom/contrac
 import { useAuth } from '@/contexts/AuthContext';
 import { ownerApi, signupReviewApi } from '@/lib/api';
 import type { PageMeta, SignupReview, TenantApproval } from '@/types';
-import { Card, EmptyState, PageHeader, Pagination } from '@/components/ui';
+import { Card, EmptyState, PageHeader, Pagination } from '@/components/legacy';
 import { shopPlanText } from '@/components/owner/owner-labels';
 import { ShopPlanModal } from '@/components/owner/ShopPlanModal';
 

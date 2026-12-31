@@ -4,7 +4,7 @@ import { useTranslations } from 'use-intl';
 import React, { useState, useCallback, useEffect } from 'react';
 import type { EntityTreeNode } from '@/types';
 import { descendantIds, findInTree, flattenTree } from '@/lib/tree';
-import { Thumbnail } from '@/components/ui';
+import { Thumbnail } from '@/components/legacy';
 
 const ENTITY_TREE_STORAGE_KEY = 'entity-tree-expanded-state';
 

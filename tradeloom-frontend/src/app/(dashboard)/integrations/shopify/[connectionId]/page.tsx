@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTranslations } from 'use-intl';
 import { externalConnectionApi, manualSyncApi, ApiError } from '@/lib/api';
-import { PageHeader, Card, Button } from '@/components/ui';
+import { PageHeader, Card, Button } from '@/components/legacy';
 import { SalesChannelConfig } from '@/components/integrations/SalesChannelConfig';
 import { SyncedCollectionList } from '@/components/integrations/SyncedCollectionList';
 import { SyncTargetConfigList } from '@/components/integrations/SyncTargetConfigList';

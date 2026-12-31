@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { ownerApi } from '@/lib/api';
 import type { RetentionSettings } from '@/types';
-import { Card } from '@/components/ui';
+import { Card } from '@/components/legacy';
 import {
   RETENTION_FIELDS,
   deletionText,

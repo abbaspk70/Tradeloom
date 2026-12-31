@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { tradeInOffer } from '@tradeloom/contracts';
 import { tradeInApi } from '@/lib/api';
-import { Card } from '@/components/ui';
+import { Card } from '@/components/legacy';
 import { EntityPicker } from '@/components/entities/EntityPicker';
 import type { TradeInDevice } from '@/types';
 import { useLocaleTag } from '@/i18n/use-locale-tag';

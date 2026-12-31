@@ -4,7 +4,7 @@ import { useTranslations } from 'use-intl';
 
 import { useCallback, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { PageHeader } from '@/components/ui';
+import { PageHeader } from '@/components/legacy';
 import { UnansweredQuestions } from '@/components/chat/UnansweredQuestions';
 
 // What the bot could not answer (docs/design/chatbot.md, the shop's screens): admins, feature `chat`

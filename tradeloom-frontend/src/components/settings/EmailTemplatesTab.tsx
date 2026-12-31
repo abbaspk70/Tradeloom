@@ -10,7 +10,7 @@ import {
 } from '@tradeloom/contracts';
 import { emailTemplateApi } from '@/lib/api';
 import type { EmailKind, EmailPreview, EmailTemplate } from '@/types';
-import { Button, Card, CardHeader } from '@/components/ui';
+import { Button, Card, CardHeader } from '@/components/legacy';
 import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { placeholderMessage } from './email-placeholders';
 

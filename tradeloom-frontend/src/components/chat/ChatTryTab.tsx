@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { CHAT_MESSAGE_MAX_LENGTH } from '@tradeloom/contracts';
 import { chatApi } from '@/lib/api';
-import { Button, Card, CardHeader } from '@/components/ui';
+import { Button, Card, CardHeader } from '@/components/legacy';
 import { BotReply } from './BotReply';
 
 interface Line {

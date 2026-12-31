@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'use-intl';
 import { useIntegrationLabels } from './use-integration-labels';
-import { Card, Button, Pagination } from '@/components/ui';
+import { Card, Button, Pagination } from '@/components/legacy';
 import { shopifyApi, syncResourceApi } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import type {

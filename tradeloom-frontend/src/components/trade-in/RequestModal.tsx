@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { tradeInApi } from '@/lib/api';
-import { Button, Modal } from '@/components/ui';
+import { Button, Modal } from '@/components/legacy';
 import {
   REQUEST_STATUSES,
   RETURN_METHODS,

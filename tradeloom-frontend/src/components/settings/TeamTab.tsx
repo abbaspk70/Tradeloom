@@ -6,7 +6,7 @@ import { TEAM_INVITE_DAYS, TEAM_ROLES, type TeamRole } from '@tradeloom/contract
 import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { teamApi } from '@/lib/api';
 import type { Team, TeamInvite, TeamMember } from '@/types';
-import { Button, Card, CardHeader, Modal } from '@/components/ui';
+import { Button, Card, CardHeader, Modal } from '@/components/legacy';
 
 const inputClass =
   'block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm';

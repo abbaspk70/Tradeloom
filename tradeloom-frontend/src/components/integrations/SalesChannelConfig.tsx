@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'use-intl';
-import { Card, Button } from '@/components/ui';
+import { Card, Button } from '@/components/legacy';
 import { shopifyApi } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import type { ShopifySalesChannel, ShopifyConfig } from '@/types';

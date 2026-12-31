@@ -4,7 +4,7 @@ import { useTranslations } from 'use-intl';
 
 import { useCallback, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { PageHeader } from '@/components/ui';
+import { PageHeader } from '@/components/legacy';
 import { LeadsList } from '@/components/chat/LeadsList';
 
 // The chat's leads (docs/design/chatbot.md § 9): Staff and Admins, feature `chat`

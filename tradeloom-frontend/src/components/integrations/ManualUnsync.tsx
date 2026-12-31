@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'use-intl';
-import { Card, Button, Modal, Pagination } from '@/components/ui';
+import { Card, Button, Modal, Pagination } from '@/components/legacy';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   syncResourceApi,

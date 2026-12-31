@@ -15,7 +15,7 @@ import type {
   ServiceChangeSetSummary,
   TradeInChangeSetSummary,
 } from '@/types';
-import { Card, EmptyState, PageHeader, Pagination } from '@/components/ui';
+import { Card, EmptyState, PageHeader, Pagination } from '@/components/legacy';
 import { SetStatusBadge } from '@/components/content-drafts/DraftRow';
 import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { SHOP_TIME_ZONE } from '@/lib/shop-time';

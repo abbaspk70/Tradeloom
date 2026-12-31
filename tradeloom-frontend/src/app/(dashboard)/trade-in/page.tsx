@@ -4,7 +4,7 @@ import { Suspense, useCallback, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
-import { PageHeader } from '@/components/ui';
+import { PageHeader } from '@/components/legacy';
 import { QuestionsTab } from '@/components/trade-in/QuestionsTab';
 import { BasePricesTab } from '@/components/trade-in/BasePricesTab';
 import { PreviewTab } from '@/components/trade-in/PreviewTab';

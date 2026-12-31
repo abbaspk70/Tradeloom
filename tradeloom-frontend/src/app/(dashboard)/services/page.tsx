@@ -26,7 +26,7 @@ import { spreadsheetRows } from '@/components/import-export/parse-csv-file';
 import { CLEAR_CELL } from '@/components/import-export/cells';
 import type { ImportResult } from '@/components/import-export/ImportExportDrawer';
 import { generateCSV, downloadCSV } from '@/lib/csv';
-import type { SearchableSelectOption } from '@/components/ui';
+import type { SearchableSelectOption } from '@/components/legacy';
 import type { BulkUpdateServicesData, CustomField, GenerateServicesData, PartAvailability, Service, ServiceTemplate, PageMeta, ServicePageQuery } from '@/types';
 
 export default function ServicesPage() {

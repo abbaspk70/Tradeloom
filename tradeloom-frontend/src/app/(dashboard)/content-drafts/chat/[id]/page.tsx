@@ -9,7 +9,7 @@ import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { SHOP_TIME_ZONE } from '@/lib/shop-time';
 import { ApiError, chatDraftApi } from '@/lib/api';
 import type { ChatChangeSet, ChatDraft } from '@/types';
-import { Button, Card, PageHeader } from '@/components/ui';
+import { Button, Card, PageHeader } from '@/components/legacy';
 import { DraftStatusBadge, SetStatusBadge } from '@/components/content-drafts/DraftRow';
 import { draftText } from '@/lib/api/error-text';
 

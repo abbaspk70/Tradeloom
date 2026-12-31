@@ -11,7 +11,7 @@ import {
   CreateCollectionRuleOverrideDto,
   UpdateCollectionRuleOverrideDto,
 } from '@/lib/api';
-import { Button, Card } from '@/components/ui';
+import { Button, Card } from '@/components/legacy';
 import { CollectionRuleOverrideForm } from './CollectionRuleOverrideForm';
 import type { IntegrationProvider } from '@/types';
 

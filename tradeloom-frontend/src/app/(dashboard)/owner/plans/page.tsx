@@ -7,7 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { ownerApi } from '@/lib/api';
 import { amountInput, formatAmount, parseAmount, priceText } from '@/lib/plan-prices';
 import type { BillingSettings, OwnerPlan, PaymentsMode, PriceMoves, TenantFeature } from '@/types';
-import { Card, EmptyState, Modal, PageHeader } from '@/components/ui';
+import { Card, EmptyState, Modal, PageHeader } from '@/components/legacy';
 import {
   PRICE_SLOTS,
   changesShops,

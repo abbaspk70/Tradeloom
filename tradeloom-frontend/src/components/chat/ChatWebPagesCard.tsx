@@ -6,7 +6,7 @@ import { MAX_CHAT_WEB_PAGES } from '@tradeloom/contracts';
 import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { chatApi } from '@/lib/api';
 import type { ChatWebPage, ChatWebPagesAdded } from '@/types';
-import { Button, Card, CardHeader } from '@/components/ui';
+import { Button, Card, CardHeader } from '@/components/legacy';
 import { pageAddresses, pageStatus } from './chat-web-page';
 
 const inputClass =

@@ -4,7 +4,7 @@ import { useTranslations } from 'use-intl';
 
 import { useEffect, useState } from 'react';
 import { chatApi } from '@/lib/api';
-import { Button, Modal } from '@/components/ui';
+import { Button, Modal } from '@/components/legacy';
 import { ConversationMessages, formatChatTime as formatTime } from './ConversationMessages';
 import { LeadBookingForm } from './LeadBookingForm';
 import { LEAD_STATUS_COLORS, leadContactLinks, locationName } from './chat-lead';

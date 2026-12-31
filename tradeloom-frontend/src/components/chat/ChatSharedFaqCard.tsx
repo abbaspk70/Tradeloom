@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { serviceTemplateApi, tradeInApi } from '@/lib/api';
-import { Card, CardHeader } from '@/components/ui';
+import { Card, CardHeader } from '@/components/legacy';
 import { placeholderList, serviceTypeFaqRows, tradeInFaqRows, type SharedFaqRow } from './chat-shared-faq';
 
 interface Loaded {

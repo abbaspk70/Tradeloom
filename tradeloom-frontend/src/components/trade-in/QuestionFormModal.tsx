@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
-import { Button, Modal } from '@/components/ui';
+import { Button, Modal } from '@/components/legacy';
 import { EntityPicker } from '@/components/entities/EntityPicker';
 import { toCustomFieldKey } from '@/components/custom-fields/custom-field-labels';
 import { EntityChips } from './EntityChips';

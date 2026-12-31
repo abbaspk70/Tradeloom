@@ -13,7 +13,7 @@ import {
   ApiError,
   businessProfileApi,
 } from '@/lib/api';
-import { PageHeader, Card, Button, EmptyState, Modal } from '@/components/ui';
+import { PageHeader, Card, Button, EmptyState, Modal } from '@/components/legacy';
 import { EntityTreeView, EntityDetails, EntityForm, EntityAttributeManager } from '@/components/entities';
 import { ImportExportDrawer } from '@/components/import-export/ImportExportDrawer';
 import { spreadsheetRows } from '@/components/import-export/parse-csv-file';

@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import type { Entity, EntityTreeNode, EntityType, EntityVariant } from '@/types';
 import { useTranslations } from 'use-intl';
-import { Button, ImageInput } from '@/components/ui';
+import { Button, ImageInput } from '@/components/legacy';
 
 interface EntityFormProps {
   entity?: Entity | EntityTreeNode | null;

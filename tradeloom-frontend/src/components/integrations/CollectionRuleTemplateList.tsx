@@ -12,7 +12,7 @@ import {
   CreateCollectionRuleSetTemplateDto,
   UpdateCollectionRuleSetTemplateDto,
 } from '@/lib/api';
-import { Button, Card } from '@/components/ui';
+import { Button, Card } from '@/components/legacy';
 import { CollectionRuleTemplateForm } from './CollectionRuleTemplateForm';
 import type { IntegrationProvider } from '@/types';
 

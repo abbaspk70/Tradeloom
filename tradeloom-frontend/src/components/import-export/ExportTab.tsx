@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
-import { Button } from '@/components/ui';
+import { Button } from '@/components/legacy';
 import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { ColumnSelector } from './ColumnSelector';
 import type { ColumnDef, ImportExportDrawerProps, ImportExportRecord } from './types';

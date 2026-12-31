@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { UI_LANGUAGES, type UiLanguage } from '@tradeloom/contracts';
 import { authApi, ApiError } from '@/lib/api';
-import { Card, CardHeader } from '@/components/ui';
+import { Card, CardHeader } from '@/components/legacy';
 import { UI_LANGUAGE_NAMES, isUiLanguage } from '@/i18n/language';
 import { switchUiLanguage } from '@/i18n/use-ui-language';
 

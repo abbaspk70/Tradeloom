@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { customFieldApi } from '@/lib/api';
 import type { CustomField, CustomFieldScope, CustomFieldType } from '@/types';
-import { PageHeader, Card, Button, Modal } from '@/components/ui';
+import { PageHeader, Card, Button, Modal } from '@/components/legacy';
 import {
   CUSTOM_FIELD_SCOPES,
   CUSTOM_FIELD_TYPES,

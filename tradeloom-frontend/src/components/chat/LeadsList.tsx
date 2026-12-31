@@ -4,7 +4,7 @@ import { useTranslations } from 'use-intl';
 
 import { useCallback, useEffect, useState } from 'react';
 import { chatApi, locationApi } from '@/lib/api';
-import { Card, Pagination } from '@/components/ui';
+import { Card, Pagination } from '@/components/legacy';
 import { LeadModal } from './LeadModal';
 import { LEADS_CHANGED_EVENT, LEAD_STATUS_COLORS, locationName } from './chat-lead';
 import { useLeadLabels } from './use-lead-labels';

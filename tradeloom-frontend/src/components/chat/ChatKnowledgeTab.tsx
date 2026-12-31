@@ -8,7 +8,7 @@ import type { ChatKnowledgeSource, TenantFeature } from '@tradeloom/contracts';
 import { useAuth } from '@/contexts/AuthContext';
 import { chatApi } from '@/lib/api';
 import type { ChatKnowledgeSummary } from '@/types';
-import { Button, Card, CardHeader } from '@/components/ui';
+import { Button, Card, CardHeader } from '@/components/legacy';
 import { ChatQuestionsCard } from './ChatQuestionsCard';
 import { ChatSharedFaqCard } from './ChatSharedFaqCard';
 import { ChatSimpleServicesCard } from './ChatSimpleServicesCard';

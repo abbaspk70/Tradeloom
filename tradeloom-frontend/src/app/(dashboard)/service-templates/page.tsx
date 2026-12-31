@@ -15,12 +15,12 @@ import {
   unknownRepairPlaceholders,
 } from '@tradeloom/contracts';
 import type { FaqItem, RepairPlaceholder } from '@tradeloom/contracts';
-import { FaqEditor, RichTextEditor, stripTrailingEmptyBlocks } from '@/components/ui';
+import { FaqEditor, RichTextEditor, stripTrailingEmptyBlocks } from '@/components/legacy';
 import type { CustomField, CustomFieldValues, EntityAttribute, ServiceTemplate, CreateServiceTemplateData, UpdateServiceTemplateData } from '@/types';
 import { CustomFieldInputs } from '@/components/custom-fields/CustomFieldInputs';
 import { customFieldChanges } from '@/components/custom-fields/custom-field-values';
-import { PageHeader } from '@/components/ui/PageHeader';
-import { Button } from '@/components/ui/Button';
+import { PageHeader } from '@/components/legacy/PageHeader';
+import { Button } from '@/components/legacy/Button';
 import { useConfirmDeleteWithImpact } from '@/lib/delete-confirm';
 import {
   ServiceOptionsEditor,
@@ -34,7 +34,7 @@ import { parseServiceTemplateCSV, serviceTemplatesCSV } from '@/components/servi
 import { spreadsheetRows } from '@/components/import-export/parse-csv-file';
 import { downloadCSV } from '@/lib/csv';
 import { safeHtml } from '@/lib/safe-html';
-import { useEscapeKey } from '@/components/ui/use-escape-key';
+import { useEscapeKey } from '@/components/legacy/use-escape-key';
 import { useCsvErrorText } from '@/components/import-export/csv-error-text';
 
 // Number fields are kept as typed text and converted on save ('' = not set)

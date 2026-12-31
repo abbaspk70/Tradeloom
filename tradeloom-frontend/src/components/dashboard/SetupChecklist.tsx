@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { useTranslations } from 'use-intl';
-import { Card, CardHeader } from '@/components/ui';
+import { Card, CardHeader } from '@/components/legacy';
 import type { SetupStep } from './setup-steps';
 
 /**

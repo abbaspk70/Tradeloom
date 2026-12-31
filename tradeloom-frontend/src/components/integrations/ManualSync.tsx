@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'use-intl';
-import { Card, Button } from '@/components/ui';
+import { Card, Button } from '@/components/legacy';
 import { useAuth } from '@/contexts/AuthContext';
 import { manualSyncApi, entityTypeApi, nodeTypeApi, serviceTemplateApi } from '@/lib/api';
 

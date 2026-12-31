@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl';
 import { CHAT_ANSWER_MAX_LENGTH, CHAT_QUESTION_MAX_LENGTH, MAX_CHAT_QUESTIONS, type ChatLanguage } from '@tradeloom/contracts';
 import { chatApi } from '@/lib/api';
 import type { ChatQuestion } from '@/types';
-import { Button, Card, CardHeader, Modal } from '@/components/ui';
+import { Button, Card, CardHeader, Modal } from '@/components/legacy';
 import { starterQuestions } from './chat-question-starters';
 
 interface Editing {

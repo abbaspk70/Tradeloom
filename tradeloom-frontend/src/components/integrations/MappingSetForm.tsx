@@ -3,7 +3,7 @@
 import { useTranslations } from 'use-intl';
 import { useIntegrationLabels } from './use-integration-labels';
 import { useState, useEffect } from 'react';
-import { Modal, Button } from '@/components/ui';
+import { Modal, Button } from '@/components/legacy';
 import { useAuth } from '@/contexts/AuthContext';
 import { COLLECTION_SOURCE_TYPE, SyncableResourceTypeSchema } from '@tradeloom/contracts';
 import {

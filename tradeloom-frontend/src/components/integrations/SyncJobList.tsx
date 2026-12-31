@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl';
 import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { SHOP_TIME_ZONE } from '@/lib/shop-time';
 import { SYNC_JOB_STATUSES } from '@tradeloom/contracts';
-import { Card, Pagination } from '@/components/ui';
+import { Card, Pagination } from '@/components/legacy';
 import { useAuth } from '@/contexts/AuthContext';
 import { ApiError, syncJobApi } from '@/lib/api';
 import type { PageMeta, SyncJob, SyncJobStatus } from '@/types';

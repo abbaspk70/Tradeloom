@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl';
 import { BULK_IMPORT_TRADE_IN_PRICES_MAX } from '@tradeloom/contracts';
 import { businessProfileApi, entityAttributeApi, entityAttributeValueApi, tradeInApi } from '@/lib/api';
 import { downloadCSV } from '@/lib/csv';
-import { Button, Card } from '@/components/ui';
+import { Button, Card } from '@/components/legacy';
 import { EntityPicker } from '@/components/entities/EntityPicker';
 import { parseTradeInPricesCSV, tradeInPricesToCSV } from './trade-in-csv';
 import { useCsvErrorText } from '@/components/import-export/csv-error-text';

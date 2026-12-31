@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { nodeTypeApi } from '@/lib/api';
 import type { NodeType, CreateNodeTypeData, UpdateNodeTypeData } from '@/types';
-import { PageHeader, Card, Button, Modal } from '@/components/ui';
+import { PageHeader, Card, Button, Modal } from '@/components/legacy';
 
 export default function NodeTypesPage() {
   const t = useTranslations('nodeTypes');

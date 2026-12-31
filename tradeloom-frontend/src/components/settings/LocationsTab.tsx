@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { WEEKDAYS } from '@tradeloom/contracts';
 import { locationApi, ApiError } from '@/lib/api';
-import { Button, Card, CardHeader, Modal } from '@/components/ui';
+import { Button, Card, CardHeader, Modal } from '@/components/legacy';
 import type { OpeningHours, ShopLocation, Weekday } from '@/types';
 
 const inputClass =

@@ -10,8 +10,8 @@ import { BillingBanner } from '@/components/layout/BillingBanner';
 import { SidebarNav } from '@/components/layout/SidebarNav';
 import { SidebarLanguage } from '@/components/layout/SidebarLanguage';
 import { CompanyFooter } from '@/components/company/CompanyFooter';
-import { EmptyState } from '@/components/ui';
-import { useEscapeKey } from '@/components/ui/use-escape-key';
+import { EmptyState } from '@/components/legacy';
+import { useEscapeKey } from '@/components/legacy/use-escape-key';
 import { planAllows } from '@/lib/plan-features';
 
 // Icons as simple SVG components

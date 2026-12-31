@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
-import { Button } from '@/components/ui';
+import { Button } from '@/components/legacy';
 import { fromEditFields, toEditFields, type EditField } from './draft-edit';
 
 const INPUT = 'w-full rounded border border-gray-300 px-2 py-1 text-sm focus:border-blue-500 focus:outline-none';

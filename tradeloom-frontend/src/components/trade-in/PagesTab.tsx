@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl';
 import { TRADE_IN_PLACEHOLDERS } from '@tradeloom/contracts';
 import type { FaqItem } from '@tradeloom/contracts';
 import { tradeInApi } from '@/lib/api';
-import { Button, Card, FaqEditor, RichTextEditor, stripTrailingEmptyBlocks } from '@/components/ui';
+import { Button, Card, FaqEditor, RichTextEditor, stripTrailingEmptyBlocks } from '@/components/legacy';
 import { EntityPicker } from '@/components/entities/EntityPicker';
 import type { TradeInPage } from '@/types';
 

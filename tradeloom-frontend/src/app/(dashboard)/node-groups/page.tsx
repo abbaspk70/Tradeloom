@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { nodeGroupApi, ApiError } from '@/lib/api';
-import { PageHeader, Card, Button, EmptyState, Modal } from '@/components/ui';
+import { PageHeader, Card, Button, EmptyState, Modal } from '@/components/legacy';
 import type { NodeGroup, CreateNodeGroupData } from '@/types';
 import {
   DndContext,

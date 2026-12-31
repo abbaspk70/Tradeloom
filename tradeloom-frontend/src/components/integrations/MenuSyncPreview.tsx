@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'use-intl';
 import type { MenuSyncPreview } from '@/types';
-import { Button, Modal } from '@/components/ui';
+import { Button, Modal } from '@/components/legacy';
 
 // Longer lists are cut, with the number left out
 const SHOWN = 40;

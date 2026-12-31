@@ -11,7 +11,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { ownerApi } from '@/lib/api';
 import type { OwnerShop, PageMeta, SubscriptionState, TenantApproval } from '@/types';
-import { Card, EmptyState, PageHeader, Pagination } from '@/components/ui';
+import { Card, EmptyState, PageHeader, Pagination } from '@/components/legacy';
 import { chatMessagesText, lastActiveText, shopPlanText } from '@/components/owner/owner-labels';
 import { ShopPlanModal } from '@/components/owner/ShopPlanModal';
 import { RetentionSettingsCard } from '@/components/owner/RetentionSettingsCard';

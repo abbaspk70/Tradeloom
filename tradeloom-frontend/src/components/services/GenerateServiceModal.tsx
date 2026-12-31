@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { useTranslations } from 'use-intl';
-import { Modal, Pagination } from '@/components/ui';
+import { Modal, Pagination } from '@/components/legacy';
 import { useEntitySearch } from '@/components/entities/useEntitySearch';
 import type { GenerateServicesData, ServiceTemplate } from '@/types';
 

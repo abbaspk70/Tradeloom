@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { useTranslations } from 'use-intl';
 import type { Node, NodeGroup, NodeType, CreateNodeData } from '@/types';
-import { Button, ImageInput, RichTextEditor, stripTrailingEmptyBlocks } from '@/components/ui';
+import { Button, ImageInput, RichTextEditor, stripTrailingEmptyBlocks } from '@/components/legacy';
 import { EntityPicker } from '@/components/entities/EntityPicker';
 
 interface NodeFormProps {

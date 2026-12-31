@@ -8,6 +8,8 @@ import { compareUiRuleCounts, countUiRuleBreaks, type UiRuleCounts } from './ui-
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const SRC = join(ROOT, 'src');
 const ALLOWED = exceptions.files as Record<string, UiRuleCounts>;
+// Where raw elements are wrapped: the new components and the old ones until no screen uses them
+const WRAPPER_FOLDERS = ['src/components/ui/', 'src/components/legacy/'];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -59,7 +61,7 @@ describe('the UI rules in the code (docs/design/ui-rules.md → The check)', () 
 
   it('no file breaks a rule more often than ui-rules.exceptions.json allows', () => {
     const problems = files.flatMap((file) => {
-      const found = countUiRuleBreaks(readFileSync(join(ROOT, file), 'utf8'), file.startsWith('src/components/ui/'));
+      const found = countUiRuleBreaks(readFileSync(join(ROOT, file), 'utf8'), WRAPPER_FOLDERS.some((folder) => file.startsWith(folder)));
       return compareUiRuleCounts(file, found, ALLOWED[file]);
     });
     expect(problems).toEqual([]);

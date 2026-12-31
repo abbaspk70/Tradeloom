@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { ExportTab } from './ExportTab';
 import { ImportTab } from './ImportTab';
-import { useEscapeKey } from '@/components/ui/use-escape-key';
+import { useEscapeKey } from '@/components/legacy/use-escape-key';
 import type { ImportExportDrawerProps } from './types';
 
 export type { ColumnDef, ImportExportDrawerProps, ImportExportRecord, ImportResult } from './types';

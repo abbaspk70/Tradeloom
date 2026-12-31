@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'use-intl';
-import { Modal, Button } from '@/components/ui';
+import { Modal, Button } from '@/components/legacy';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   providerMetadataApi,

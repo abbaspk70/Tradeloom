@@ -4,7 +4,7 @@ import React, { useState, useCallback, useEffect } from 'react';
 import { useTranslations } from 'use-intl';
 import type { NodeTreeNode } from '@/types';
 import { descendantIds, findInTree, flattenTree } from '@/lib/tree';
-import { Thumbnail } from '@/components/ui';
+import { Thumbnail } from '@/components/legacy';
 
 const NODE_TREE_STORAGE_KEY = 'node-tree-expanded-state';
 

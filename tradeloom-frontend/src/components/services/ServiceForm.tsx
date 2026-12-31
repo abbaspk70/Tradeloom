@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { entityApi, serviceApi } from '@/lib/api';
-import { RichTextEditor, SearchableSelect, stripTrailingEmptyBlocks } from '@/components/ui';
-import type { SearchableSelectOption } from '@/components/ui';
+import { RichTextEditor, SearchableSelect, stripTrailingEmptyBlocks } from '@/components/legacy';
+import type { SearchableSelectOption } from '@/components/legacy';
 import { EntityPicker } from '@/components/entities/EntityPicker';
 import type {
   CreateServiceData,
@@ -23,7 +23,7 @@ import { customFieldChanges } from '@/components/custom-fields/custom-field-valu
 import { CloseIcon } from './icons';
 import { toOptionalInt, usePartAvailability } from './part-availability';
 import { campaignStatus, fromDateTimeLocal, toDateTimeLocal } from './campaign';
-import { useEscapeKey } from '@/components/ui/use-escape-key';
+import { useEscapeKey } from '@/components/legacy/use-escape-key';
 
 interface ServiceFormProps {
   /** The service to edit, or null to create one. Mount with a key per service so the form starts fresh. */

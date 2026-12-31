@@ -7,7 +7,7 @@ import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { API_URL, chatApi } from '@/lib/api';
 import { chatSnippet } from '@/lib/chat-snippet';
 import type { ChatKey } from '@/types';
-import { Button, Card, CardHeader } from '@/components/ui';
+import { Button, Card, CardHeader } from '@/components/legacy';
 
 /**
  * The line to paste into the shop's website and the chat keys behind it (docs/design/

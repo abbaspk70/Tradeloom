@@ -7,7 +7,7 @@ import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { businessProfileApi, chatApi } from '@/lib/api';
 import { downloadCSV, generateCSV } from '@/lib/csv';
 import type { ChatSimpleService } from '@/types';
-import { Button, Card, CardHeader, Modal } from '@/components/ui';
+import { Button, Card, CardHeader, Modal } from '@/components/legacy';
 import {
   EMPTY_SIMPLE_SERVICE,
   byCategory,

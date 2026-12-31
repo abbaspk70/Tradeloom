@@ -3,7 +3,7 @@
 import React from 'react';
 import { useTranslations } from 'use-intl';
 import type { Node, Entity, NodeGroup } from '@/types';
-import { Button, Thumbnail } from '@/components/ui';
+import { Button, Thumbnail } from '@/components/legacy';
 import { safeHtml } from '@/lib/safe-html';
 import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { SHOP_TIME_ZONE } from '@/lib/shop-time';

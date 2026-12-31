@@ -7,7 +7,7 @@ import { API_TOKEN_MAX_DAYS, scopesForPlan, toggleScope, type ApiTokenScope } fr
 import { useAuth } from '@/contexts/AuthContext';
 import { apiTokenApi } from '@/lib/api';
 import type { ApiToken } from '@/types';
-import { Button, Card, CardHeader, Modal } from '@/components/ui';
+import { Button, Card, CardHeader, Modal } from '@/components/legacy';
 
 // The label is the message settings.apiTokens.state.<key>; a scope's text is settings.apiTokens.scopes.<scope>
 function tokenState(apiToken: ApiToken): { key: 'revoked' | 'expired' | 'active'; className: string } {

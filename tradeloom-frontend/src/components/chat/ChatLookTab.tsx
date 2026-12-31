@@ -12,7 +12,7 @@ import {
 import { chatApi } from '@/lib/api';
 import { useNonce } from '@/contexts/NonceContext';
 import type { ChatSettings } from '@/types';
-import { Button, Card, CardHeader, ImageInput } from '@/components/ui';
+import { Button, Card, CardHeader, ImageInput } from '@/components/legacy';
 import { ChatField as Field, chatInputClass as inputClass, fieldErrors } from './ChatField';
 import { LAUNCHER_ICONS } from './chat-launcher-icons';
 import { lookFromForm, lookPreviewConfig, type LookForm } from './chat-look';

@@ -9,7 +9,7 @@ import {
   fieldMappingApi,
   ApiError,
 } from '@/lib/api';
-import { PageHeader, Button } from '@/components/ui';
+import { PageHeader, Button } from '@/components/legacy';
 import {
   ConnectionList,
   ConnectionForm,

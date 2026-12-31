@@ -1,8 +1,8 @@
 'use client';
 
 import { useTranslations } from 'use-intl';
-import { SearchableSelect } from '@/components/ui';
-import type { SearchableSelectOption } from '@/components/ui';
+import { SearchableSelect } from '@/components/legacy';
+import type { SearchableSelectOption } from '@/components/legacy';
 import { EntityPicker } from '@/components/entities/EntityPicker';
 import type { PageMeta, PartAvailability } from '@/types';
 import { usePartAvailability } from './part-availability';

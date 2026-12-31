@@ -7,7 +7,7 @@ import { SHOP_TIME_ZONE } from '@/lib/shop-time';
 import type { DeleteUnusedImageFilesResult, UnusedImageFiles as Report } from '@tradeloom/contracts';
 import { shopifyApi } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
-import { Button, Thumbnail } from '@/components/ui';
+import { Button, Thumbnail } from '@/components/legacy';
 
 // The API deletes up to 100 files per request
 const DELETE_CHUNK = 100;

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
-import { Button, Modal } from '@/components/ui';
+import { Button, Modal } from '@/components/legacy';
 import type { BulkUpdateServicesData, PartAvailability } from '@/types';
 import { toOptionalInt, usePartAvailability } from './part-availability';
 import { fromDateTimeLocal } from './campaign';

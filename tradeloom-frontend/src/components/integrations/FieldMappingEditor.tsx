@@ -2,7 +2,7 @@
 
 import { useId } from 'react';
 import { useTranslations } from 'use-intl';
-import { Button } from '@/components/ui';
+import { Button } from '@/components/legacy';
 import type { FieldDefinitionResponse, TransformerResponse } from '@/lib/api';
 import { FieldMappingRow, withTargetField } from './FieldMappingRow';
 import type { FieldGroup, LocalFieldMapping } from './FieldMappingRow';

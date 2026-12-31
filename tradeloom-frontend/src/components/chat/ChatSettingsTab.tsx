@@ -10,7 +10,7 @@ import { originsFromText } from '@/lib/chat-snippet';
 import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { monthLabel } from './chat-usage';
 import type { ChatSettings, ChatUsage } from '@/types';
-import { Button, Card, CardHeader } from '@/components/ui';
+import { Button, Card, CardHeader } from '@/components/legacy';
 import { ChatField as Field, chatInputClass as inputClass, fieldErrors } from './ChatField';
 
 interface Form {

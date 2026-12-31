@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { chatApi, entityApi } from '@/lib/api';
-import { PageHeader, Card, CardHeader } from '@/components/ui';
+import { PageHeader, Card, CardHeader } from '@/components/legacy';
 import { ChatSetupCard } from '@/components/chat/ChatSetupCard';
 import { EmailConfirmBanner } from '@/components/auth/EmailConfirmBanner';
 import { ShopSetupCard } from '@/components/dashboard/ShopSetupCard';

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { emailApi } from '@/lib/api';
-import { Button } from '@/components/ui';
+import { Button } from '@/components/legacy';
 import type { EmailMessage } from '@/types';
 import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { SHOP_TIME_ZONE } from '@/lib/shop-time';

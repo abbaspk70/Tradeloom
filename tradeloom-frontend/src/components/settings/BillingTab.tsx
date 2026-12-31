@@ -5,7 +5,7 @@ import { useTranslations } from 'use-intl';
 import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { billingApi } from '@/lib/api';
 import type { BillingInterval, OfferedPlan, ShopBilling } from '@/types';
-import { Button, Card, CardHeader, Modal } from '@/components/ui';
+import { Button, Card, CardHeader, Modal } from '@/components/legacy';
 import {
   billingStatus,
   isCurrentChoice,

@@ -15,8 +15,8 @@ import {
   manualSyncApi,
 } from '@/lib/api';
 import type { IntegrationProvider, SyncResourceListItem } from '@/types';
-import { Button, Modal, SearchableSelect } from '@/components/ui';
-import type { SearchableSelectOption } from '@/components/ui';
+import { Button, Modal, SearchableSelect } from '@/components/legacy';
+import type { SearchableSelectOption } from '@/components/legacy';
 
 interface CollectionRuleOverrideFormProps {
   isOpen: boolean;

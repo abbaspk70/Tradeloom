@@ -6,7 +6,7 @@ import { TENANT_FEATURE_LABELS, TenantFeatureValues } from '@tradeloom/contracts
 import { useAuth } from '@/contexts/AuthContext';
 import { ownerApi } from '@/lib/api';
 import type { OwnerPlan, ShopDeal, ShopPlan } from '@/types';
-import { Modal } from '@/components/ui';
+import { Modal } from '@/components/legacy';
 import { formatAmount } from '@/lib/plan-prices';
 import { PRICE_SLOTS, dealFromForm, ownPricesFromInputs, priceInputs, slotKey } from './owner-labels';
 

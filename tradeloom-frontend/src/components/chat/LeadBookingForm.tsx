@@ -4,7 +4,7 @@ import { useTranslations } from 'use-intl';
 
 import { useState } from 'react';
 import { chatApi } from '@/lib/api';
-import { Button } from '@/components/ui';
+import { Button } from '@/components/legacy';
 import { ChatField as Field, chatInputClass as inputClass } from './ChatField';
 import type { ChatLead, ShopLocation } from '@/types';
 

@@ -6,7 +6,7 @@ import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { CONTENT_GUIDELINES_MAX_LENGTH } from '@tradeloom/contracts';
 import { contentGuidelinesApi } from '@/lib/api';
 import type { SaveContentGuidelinesData } from '@/types';
-import { Button, Card, CardHeader } from '@/components/ui';
+import { Button, Card, CardHeader } from '@/components/legacy';
 
 const inputClass =
   'block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm disabled:bg-gray-50 disabled:text-gray-600';

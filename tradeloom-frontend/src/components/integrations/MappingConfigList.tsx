@@ -1,6 +1,6 @@
 'use client';
 
-import { Card, Button } from '@/components/ui';
+import { Card, Button } from '@/components/legacy';
 import { useTranslations } from 'use-intl';
 import { useIntegrationLabels } from './use-integration-labels';
 import type { MappingSet } from '@/types';

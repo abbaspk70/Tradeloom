@@ -11,7 +11,7 @@ const SCREEN_FEATURES: [prefix: string, features: TenantFeature | TenantFeature[
   ['/content-drafts/chat', 'chat'],
   ['/content-drafts/services', 'catalog'],
   ['/content-drafts/entities', 'catalog'],
-  ['/content-drafts', ['catalog', 'chat']],
+  ['/content-drafts', ['catalog', 'chat', 'trade_in']],
   ['/entities', 'catalog'],
   ['/entity-types', 'catalog'],
   ['/entity-variants', 'catalog'],

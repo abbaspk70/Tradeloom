@@ -116,11 +116,6 @@
       "button": 1,
       "colour": 24
     },
-    "src/app/(dashboard)/layout.tsx": {
-      "button": 3,
-      "overlay": 1,
-      "colour": 25
-    },
     "src/app/(dashboard)/node-groups/page.tsx": {
       "field": 2,
       "button": 3,
@@ -289,7 +284,7 @@
       "colour": 3
     },
     "src/components/company/CompanyFooter.tsx": {
-      "colour": 6
+      "colour": 3
     },
     "src/components/company/SignupTerms.tsx": {
       "colour": 3
@@ -474,13 +469,6 @@
     },
     "src/components/layout/BillingBanner.tsx": {
       "colour": 9
-    },
-    "src/components/layout/SidebarLanguage.tsx": {
-      "button": 1,
-      "colour": 5
-    },
-    "src/components/layout/SidebarNav.tsx": {
-      "colour": 16
     },
     "src/components/nodes/NodeDetails.tsx": {
       "colour": 42

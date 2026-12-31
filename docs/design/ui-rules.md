@@ -1,6 +1,6 @@
 # UI rules
 
-**Status:** written 2026-12-31 (dashboard-redesign.md → Order, step 1). The check, the theme and the components with their gallery and screen tests are built (step 2, the same day); the frame is not (step 3).
+**Status:** written 2026-12-31 (dashboard-redesign.md → Order, step 1). The check, the theme and the components with their gallery and screen tests are built (step 2, the same day); the frame too (step 3, the same day: `src/components/frame`, its screen tests in `e2e/frame.spec.ts` against the fake API `e2e/fake-api.ts`, whose answers are parsed by their contracts). A new screen's test uses the fake API and names every endpoint the screen reads (any other answers 404).
 
 These are the dashboard's hard rules, like the backend's in the root `CLAUDE.md`: a screen that breaks one is a bug, even if it looks right. They apply to every new or moved screen in `tradeloom-frontend`. Old screens keep their current code until they move (Known Debt → Dashboard design), and *The check* below stops them from getting worse.
 

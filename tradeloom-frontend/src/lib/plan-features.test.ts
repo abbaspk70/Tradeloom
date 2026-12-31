@@ -21,6 +21,7 @@ describe('featuresOfPath', () => {
     expect(planAllows(['chat'], '/content-drafts?kind=chat')).toBe(true);
     expect(planAllows(['chat'], '/content-drafts/services/abc')).toBe(false);
     expect(planAllows(['store_sync'], '/content-drafts')).toBe(false);
+    expect(planAllows(['trade_in'], '/content-drafts')).toBe(true);
   });
 
   it('does not match on a name that only starts the same', () => {

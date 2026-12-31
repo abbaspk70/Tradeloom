@@ -22,3 +22,4 @@ export * from './oauth';
 export * from './content';
 export * from './emails';
 export * from './chat';
+export * from './client-errors';

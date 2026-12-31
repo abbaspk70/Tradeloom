@@ -117,11 +117,40 @@
     "sidebar": "Sidebar",
     "signOut": "Sign out",
     "notInPlanTitle": "Not in your package",
-    "notInPlanText": "This part of {brand} is not included in your shop’s package."
+    "notInPlanText": "This part of {brand} is not included in your shop’s package.",
+    "shop": "Shop",
+    "language": "Language",
+    "skipToContent": "Skip to content",
+    "newMenuNotice": "The menu is now ordered by what you use most. Every page is still at its old address.",
+    "errorTitle": "This page stopped working",
+    "errorText": "We have been told about it. Try again, or go to the overview.",
+    "tryAgain": "Try again",
+    "toOverview": "Go to the overview",
+    "locked": {
+      "title": "{part} is not in your package",
+      "inPlan": "It is included in {plan}.",
+      "contact": "Contact us and we will set it up for your shop.",
+      "changePlan": "Change plan",
+      "contactUs": "Contact us",
+      "what": {
+        "chat": "A chatbot on your website that answers visitors from your own prices and texts, and passes on the ones who want to be contacted.",
+        "catalog": "Keep your services, entities and pages in one place. The chatbot answers from them, and you can publish them to your website.",
+        "trade_in": "Offer trade-in in your web shop: visitors get a price for what they want to trade in, and the requests land here.",
+        "store_sync": "Sync your services, entities and pages to your Shopify or WooCommerce store."
+      }
+    }
   },
   "nav": {
     "main": "Main",
     "waiting": "Waiting for you",
+    "groupKnowledge": "What the bot and store know",
+    "groupWebShop": "Your web shop",
+    "lockedCatalog": "Services, entities and pages",
+    "more": "More",
+    "includedIn": "In {plan}",
+    "contactUs": "Contact us",
+    "newCount": "{count} new",
+    "waitingCount": "{count} waiting",
     "dashboard": "Dashboard",
     "tradeIn": "Trade-in",
     "entities": "Entities",

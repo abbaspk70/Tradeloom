@@ -117,11 +117,40 @@
     "sidebar": "Sidomeny",
     "signOut": "Logga ut",
     "notInPlanTitle": "Ingår inte i ditt paket",
-    "notInPlanText": "Den här delen av {brand} ingår inte i ditt företags paket."
+    "notInPlanText": "Den här delen av {brand} ingår inte i ditt företags paket.",
+    "shop": "Butik",
+    "language": "Språk",
+    "skipToContent": "Hoppa till innehållet",
+    "newMenuNotice": "Menyn är nu ordnad efter det du använder mest. Alla sidor finns kvar på samma adress.",
+    "errorTitle": "Sidan slutade fungera",
+    "errorText": "Vi har fått veta det. Försök igen eller gå till översikten.",
+    "tryAgain": "Försök igen",
+    "toOverview": "Till översikten",
+    "locked": {
+      "title": "{part} ingår inte i ditt paket",
+      "inPlan": "Det ingår i {plan}.",
+      "contact": "Kontakta oss så ordnar vi det för din butik.",
+      "changePlan": "Byt paket",
+      "contactUs": "Kontakta oss",
+      "what": {
+        "chat": "En chattbot på din webbplats som svarar besökare utifrån dina egna priser och texter, och lämnar över dem som vill bli kontaktade.",
+        "catalog": "Samla dina tjänster, objekt och sidor på ett ställe. Chattboten svarar utifrån dem, och du kan publicera dem på din webbplats.",
+        "trade_in": "Erbjud inbyte i din webbutik: besökare får ett pris på det de vill byta in, och förfrågningarna hamnar här.",
+        "store_sync": "Synka dina tjänster, objekt och sidor till din Shopify- eller WooCommerce-butik."
+      }
+    }
   },
   "nav": {
     "main": "Huvudmeny",
     "waiting": "Väntar på dig",
+    "groupKnowledge": "Det boten och butiken kan",
+    "groupWebShop": "Din webbutik",
+    "lockedCatalog": "Tjänster, objekt och sidor",
+    "more": "Mer",
+    "includedIn": "Ingår i {plan}",
+    "contactUs": "Kontakta oss",
+    "newCount": "{count} nya",
+    "waitingCount": "{count} väntar",
     "dashboard": "Översikt",
     "tradeIn": "Inbyte",
     "entities": "Objekt",

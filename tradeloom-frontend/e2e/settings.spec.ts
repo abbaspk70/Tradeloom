@@ -369,7 +369,11 @@ function tokenApi(tokens = TOKENS) {
 async function open(page: Page, path: string, options: { shop?: FakeShop; routes?: Record<string, FakeRoute>; language?: 'sv' | 'en'; theme?: 'light' | 'dark' } = {}) {
   const problems: string[] = [];
   page.on('console', (message) => {
-    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) problems.push(message.text());
+    if (message.type() !== 'error' || message.text().startsWith('Failed to load resource')) return;
+    // The fake API's init script runs in every frame, and the email preview's frame runs no
+    // script at all (sandbox=""), so the browser says it refused it: the sandbox working
+    if (message.text().startsWith("Blocked script execution in 'about:srcdoc'")) return;
+    problems.push(message.text());
   });
   page.on('pageerror', (error) => problems.push(error.message));
   const api = await fakeApi(page, options.shop ?? ADMIN, {

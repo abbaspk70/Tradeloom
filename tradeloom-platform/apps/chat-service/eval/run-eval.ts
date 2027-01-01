@@ -156,7 +156,12 @@ class SearchWithPages extends KnowledgeSearch {
   ): Promise<FoundFact[]> {
     const found =
       kind === 'web_page' ? [] : await super.search(tenant, query, kind);
-    if (pageFacts.length === 0 || (kind && kind !== 'web_page')) return found;
+    // Kind faq finds web pages too (sourcesOf)
+    if (
+      pageFacts.length === 0 ||
+      (kind && kind !== 'web_page' && kind !== 'faq')
+    )
+      return found;
     const words = searchWords(query);
     const score = (fact: FoundFact) =>
       words.reduce(

@@ -254,7 +254,8 @@ answer test on their data (paid, with the user's agreement).
          reason and ask once more for a text answer. Fixed 2027-01-01: logged as
          `chat_empty_answer` and asked once more, without tools.
       5. *Text only in the footer* (hothelp's weekend hours) is never read: the reader drops the
-         footer on every page. Keep the home page's footer once.
+         footer on every page. Keep the home page's footer once. Built 2027-01-01 (`withHomeFooter`):
+         the home page keeps the site's footer once, at its end.
       6. Prices in product options (gigamex) and in booking apps (lagamobil, cykelverket):
          option C above.
       Rerun 2027-01-01 after the page choice, the same 24 questions: phonecare 1 → 5 (contact,
@@ -309,7 +310,12 @@ answer test on their data (paid, with the user's agreement).
       part (product-vs-repair 0 of 3; 3 of 3 without it); lagamobil waits for option C. With the
       weighting, asked through the same code: phonia's warranty follow-up 3 of 3 (7 days);
       teknikpunkten's sending by post 2 of 3 (the miss searched only kind faq, which leaves out
-      web pages, then a word the page lacks).
+      web pages, then a word the page lacks). Built 2027-01-01: kind faq finds web pages too (the
+      shop's questions and answers first on a tie). Answer test the same day: teknikpunkten's
+      sending by post 3 of 3 (a registered letter, the customer pays, back by registered letter
+      for 85 kr), phonia's warranty follow-up 3 of 3; phoneneed's 92 cases once each with the
+      sample store and pages: 88 pass the fixed checks, the 4 misses are cases that also missed
+      in v26 (one an empty reply in the runner, which does not ask again as the live answer does).
 - **M3b Demo link by email** (proposed 2027-01-01; the link and page built 2027-01-01, the emails wait for the domain): the prospect tries their own bot
   from a link in an email, without a meeting or a call. Today only the operator can open a demo
   (Try it in the owner area, behind the super admin's sign-in, whose menu lists every shop), so

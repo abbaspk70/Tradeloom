@@ -148,7 +148,7 @@ export function chatTools(
           : '') +
         "; the shop's own questions and answers (kind faq: how the shop works, such as drop-in, and what it offers beyond the price list)" +
         (hasPages
-          ? "; text from the shop's own web pages (kind web_page: such as delivery, returns and payment)"
+          ? "; text from the shop's own web pages (kind web_page: such as delivery, returns and payment; kind faq finds them too)"
           : '') +
         '. The facts are written in the shop\'s language: search with words in it, also when the visitor writes in another. Words match parts of names ("clean" finds "Window cleaning"). Returns the best matches, at most 12.',
       input_schema: {

@@ -10,6 +10,14 @@ const MAX_WORDS = 8;
 export const BASICS_MAX_CHARS = 8000;
 const BASIC_FACTS = 100;
 // A web page fact's body starts with its address (webPageFacts): a home page's has no path
+// The shop's own questions and answers before its web pages, which kind faq also finds
+const FAQ_KINDS: ChatKnowledgeSource[] = [
+  'faq',
+  'service_type_faq',
+  'trade_in_faq',
+];
+const FAQ_FIRST = Prisma.sql`("sourceType"::text IN (${Prisma.join(FAQ_KINDS)}))`;
+
 const HOME_PAGE_FACT = /^Page: https:\/\/[^/\s]+\/?\n/;
 
 export type FoundFact = {
@@ -75,7 +83,7 @@ export class KnowledgeSearch {
       return this.prisma.$queryRaw<FoundFact[]>`
         SELECT "sourceType", title, body FROM "ChatKnowledge"
         WHERE "tenantId" = ${tenantId} ${kindFilter}
-        ORDER BY title LIMIT ${SEARCH_RESULTS}`;
+        ORDER BY ${FAQ_FIRST} DESC, title LIMIT ${SEARCH_RESULTS}`;
     }
     const weights = await this.weights(tenantId, words, kindFilter);
     const points = (word: string) => Prisma.sql`
@@ -96,7 +104,7 @@ export class KnowledgeSearch {
         WHERE "tenantId" = ${tenantId} ${kindFilter}
       ) scored
       WHERE raw > 0
-      ORDER BY score DESC, raw DESC, ("sourceType"::text IN ('faq', 'service_type_faq', 'trade_in_faq')) DESC, title
+      ORDER BY score DESC, raw DESC, ${FAQ_FIRST} DESC, title
       LIMIT ${SEARCH_RESULTS}`;
   }
 
@@ -201,11 +209,13 @@ export class KnowledgeSearch {
  * The fact kinds a tool kind covers: a chat-only shop's own services (chat_service) are
  * services to the bot, and its service types' and trade-in pages' FAQ entries
  * (service_type_faq, trade_in_faq) are questions and answers, so its tools and
- * instructions stay the same for every plan. The trade-in FAQ is also trade-in
+ * instructions stay the same for every plan. The trade-in FAQ is also trade-in. The
+ * shop's web pages are found with kind faq too: its terms (delivery, returns, warranty) are
+ * often only on a page, and a search of kind faq would otherwise never see them
  */
 export function sourcesOf(kind: ChatKnowledgeSource): ChatKnowledgeSource[] {
   if (kind === 'service') return ['service', 'chat_service'];
-  if (kind === 'faq') return ['faq', 'service_type_faq', 'trade_in_faq'];
+  if (kind === 'faq') return [...FAQ_KINDS, 'web_page'];
   if (kind === 'trade_in') return ['trade_in', 'trade_in_faq'];
   return [kind];
 }

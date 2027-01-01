@@ -274,6 +274,58 @@ answer test on their data (paid, with the user's agreement).
       its repair products, each as on the site. Left: the Sollentuna shop's hours, only in those
       products' descriptions after the price list (the bot searches its facts for hours, not the
       store).
+- **M3b Demo link by email** (proposed 2027-01-01, not built): the prospect tries their own bot
+  from a link in an email, without a meeting or a call. Today only the operator can open a demo
+  (Try it in the owner area, behind the super admin's sign-in, whose menu lists every shop), so
+  a visit would mean handing over that session and a call can only read answers aloud.
+  - **The email**: written and sent by the operator from their own mailbox, one shop at a time
+    (5–10 in phase 1), never through Brevo: cold emails marked as spam would hurt the sender that
+    carries password resets, leads and trade-in emails. To the business's own address on its
+    website (info@, kontakt@), never an owner's personal one; only to companies (aktiebolag,
+    handelsbolag): a sole trader (enskild firma, allabolag.se shows the form) counts as a private
+    person and needs consent first, so gets a call or a letter instead. Every email says who it is
+    from (the company details, once they exist) and has a plain "reply no thanks and we will not
+    write again"; a no is kept in the operator's own list. Checked by a lawyer with M2 before the
+    first send (B2B email rules, the Marketing Act, GDPR's legitimate interest for a role address).
+    A template in Swedish, in the operator's own words, kept outside the repository with the
+    brand work.
+  - **The link**: one per demo, made on the demo's screen (Make link, Copy, Switch off); a random
+    secret in the address (32 bytes, stored only as its hash, as the chat keys), so only someone
+    with the link reaches it. It stops when switched off, when the demo is deleted, and on
+    hand-over. The page is public: noindex, the standard headers, rate-limited per IP as the
+    widget is, and the answers stay capped by the Demo plan's allowance (50 a month), so a
+    forwarded link cannot run up a bill.
+  - **The page** (the shop's language, Swedish first; every number and name from the API):
+    what it is ("a chat assistant set up for <shop> from your own website: ask it what your
+    customers ask"); the chat in the shop's own look (the widget's preview, as on the Look tab)
+    with 3–4 suggested questions the operator picks from ones it answers well; what it read (its
+    pages, and that prices entered in Tradeloom make it more exact); what happens when it does not
+    know (the contact form and the lead it makes, shown with a sample); the plan's price from
+    `GET /plans` (or the pilot offer, below); and **I want this**. Nothing else of the dashboard.
+  - **I want this asks the operator, never hands over by itself**: a link can be forwarded, so
+    anyone holding it could otherwise claim the shop. The form asks name, email, phone and a
+    message; the request is shown on the demo's screen and emailed to the operator's support
+    address (`EmailOutbox`, as other emails), and the operator checks it is the owner and uses
+    Hand over, which exists.
+  - **Who engaged**: the demo's screen shows when the link was first and last opened and the
+    conversations through it (a channel of their own, `demo_link`, beside `try`), so the operator
+    follows up knowing what the owner asked.
+  - **Which demos**: only those that answer well (the 2027-01-01 test: 8 of 11); gigamex,
+    primemobile and phonecare only after option C.
+  - **Where it lives**: chat-service (it owns the demos' pages and answers): the link's hash and
+    state, the interest requests, the `demo_link` channel; public gateway routes (the page's data,
+    ask, I want this) that check the secret before anything else and are listed as public in the
+    deploy checks; the page in the frontend outside the dashboard. The widget's and the Try it
+    channel's answer code is reused: no new bot rules, so no answer test.
+  - **Personal data** (personal-data.md, updated when built): the interest request (name, email,
+    phone, message) to reach the prospect, and the questions asked through the link (the
+    prospect's own words); both go with the demo (30 days, or on delete); on hand-over the
+    request is deleted, the conversations stay as the shop's own.
+  - **Open for the user**: the price shown (the plan's or the pilot offer: free or half price for
+    2–3 months, Phase 1 step 4); the sending address (waits for the brand and the domain, M1);
+    whether the page names Tradeloom's other shops as references once they agree (step 5).
+  - Effort: about 1½ days (the link and page about a day, I want this and the opened / asked view
+    about half a day).
 
 ### Soon after
 

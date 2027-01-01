@@ -62,15 +62,15 @@ export function DemoLinkScreen() {
 function DemoPage({ secret, page }: { secret: string; page: DemoLinkPage }) {
   const t = useTranslations('demoLink');
   return (
-    <div className="flex w-full max-w-5xl flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">{t('title', { shop: page.shopName })}</h1>
+    <div className="flex w-full min-w-0 max-w-5xl flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-2">
+        <h1 className="text-3xl font-semibold tracking-tight [overflow-wrap:anywhere]">{t('title', { shop: page.shopName })}</h1>
         <p className="max-w-prose text-muted-foreground">{t('intro', { shop: page.shopName })}</p>
         <p className="text-sm text-muted-foreground">{t('fromBrand')}</p>
       </div>
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <DemoChat secret={secret} page={page} />
-        <div className="flex flex-col gap-6">
+        <div className="flex min-w-0 flex-col gap-6">
           <OfferCard secret={secret} sent={page.interestSent} />
           <HowCard />
           <ReadCard page={page} />
@@ -129,7 +129,7 @@ function DemoChat({ secret, page }: { secret: string; page: DemoLinkPage }) {
   };
 
   return (
-    <Card className="gap-0 overflow-hidden border-t-4 p-0" style={{ borderTopColor: page.color }}>
+    <Card className="min-w-0 gap-0 overflow-hidden border-t-4 p-0" style={{ borderTopColor: page.color }}>
       <div className="flex items-center gap-3 border-b border-border px-4 py-3">
         {page.logoUrl && <img src={page.logoUrl} alt="" className="size-9 rounded-full object-cover" />}
         <div className="min-w-0 flex-1">
@@ -314,6 +314,16 @@ function HowCard() {
   );
 }
 
+/** A page's address as a reader writes it: the path, decoded ("bärbara", not "b%C3%A4rbara") */
+function pagePath(url: string): string {
+  const path = new URL(url).pathname;
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
+
 function ReadCard({ page }: { page: DemoLinkPage }) {
   const t = useTranslations('demoLink.read');
   return (
@@ -323,11 +333,11 @@ function ReadCard({ page }: { page: DemoLinkPage }) {
         <CardDescription>{t('text', { count: page.pages.length })}</CardDescription>
       </CardHeader>
       {page.pages.length > 0 && (
-        <ul className="flex max-h-56 flex-col gap-1 overflow-y-auto text-sm">
+        <ul className="flex max-h-56 min-w-0 flex-col gap-1 overflow-y-auto text-sm">
           {page.pages.map((read) => (
-            <li key={read.url} className="truncate">
+            <li key={read.url} className="min-w-0 truncate">
               <a href={read.url} target="_blank" rel="noopener noreferrer" className="text-accent-foreground underline-offset-4 hover:underline">
-                {read.title || new URL(read.url).pathname}
+                {read.title || pagePath(read.url)}
               </a>
             </li>
           ))}

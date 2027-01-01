@@ -22,6 +22,9 @@ const page = (fields: Partial<DemoLinkPage> = {}): DemoLinkPage =>
     pages: [
       { url: 'https://www.exempelfix.se/', title: 'Exempelfix – mobilreparationer' },
       { url: 'https://www.exempelfix.se/priser', title: null },
+      // A long title and a long address must not widen the page on a phone
+      { url: 'https://www.exempelfix.se/reparation-av-bärbara-datorer-macbook-pro-air-imac-stockholm-södermalm-skanstull/', title: null },
+      { url: 'https://www.exempelfix.se/dataraddning', title: 'Dataräddning – hämta tillbaka filer från hårddiskar, SSD, USB-minnen och minneskort i Stockholm utan extra kostnad' },
     ],
     interestSent: false,
     ...fields,
@@ -78,7 +81,7 @@ test('the link opens the shop’s bot, which answers and notes the contact form'
 
 test('the page shows what the bot read and the price after three free months', async ({ page: browserPage }) => {
   const { problems } = await open(browserPage, `/prova#${SECRET}`);
-  await expect(browserPage.getByText('Den har lärt sig från 2 sidor på din webbplats.', { exact: false })).toBeVisible();
+  await expect(browserPage.getByText('Den har lärt sig från 4 sidor på din webbplats.', { exact: false })).toBeVisible();
   await expect(browserPage.getByRole('link', { name: 'Exempelfix – mobilreparationer' })).toHaveAttribute('href', 'https://www.exempelfix.se/');
   await expect(browserPage.getByRole('link', { name: '/priser' })).toBeVisible();
   await expect(browserPage.getByText(/i 3 månader utan kostnad\. Sedan från 495 kr i månaden \(Chat\)/)).toBeVisible();

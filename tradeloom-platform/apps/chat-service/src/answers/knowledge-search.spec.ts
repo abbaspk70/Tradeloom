@@ -1,5 +1,5 @@
 import type { PrismaService } from '@app/shared';
-import { KnowledgeSearch, sourcesOf } from './knowledge-search';
+import { KnowledgeSearch, sourcesOf, wordWeights } from './knowledge-search';
 
 describe('sourcesOf', () => {
   it('counts a chat-only shop’s own services as services, so the tools are the same for every plan', () => {
@@ -88,5 +88,19 @@ describe('KnowledgeSearch.basics', () => {
     } as unknown as PrismaService);
     expect(await search.basics('t1')).toHaveLength(1);
     expect(findMany).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('wordWeights', () => {
+  it('counts a word most facts hold little and a rare one much, never below zero', () => {
+    // 100 facts: "iphone" in 90, "garanti" in 2, "kvantfysik" in none
+    const [iphone, garanti, none] = wordWeights(100, [90, 2, 0]);
+    expect(iphone).toBeCloseTo(Math.log(101 / 91));
+    expect(garanti).toBeCloseTo(Math.log(101 / 3));
+    expect(garanti / iphone).toBeGreaterThan(30);
+    expect(none).toBeGreaterThan(garanti);
+    // A word in every fact counts nothing, but its facts are still results (raw > 0)
+    expect(wordWeights(10, [10])).toEqual([0]);
+    expect(wordWeights(0, [0])).toEqual([0]);
   });
 });

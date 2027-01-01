@@ -34,8 +34,24 @@ export function searchWords(query: string): string[] {
 const containing = (word: string) => `%${word.replace(/[\\%_]/g, '\\$&')}%`;
 
 /**
+ * How much each search word counts: ln((facts + 1) / (facts with the word + 1)), so a word
+ * most facts hold ("iPhone" in a repair shop's every page title) counts little and the word
+ * that tells them apart ("garanti", "post") decides the order (2027-01-01: the demos'
+ * warranty and postal pages fell past the results behind every iPhone page). Never negative.
+ */
+export function wordWeights(
+  facts: number,
+  withWord: readonly number[],
+): number[] {
+  return withWord.map((count) =>
+    Math.max(0, Math.log((facts + 1) / (count + 1))),
+  );
+}
+
+/**
  * The shop's knowledge copy searched by words: a word in a fact's title counts three, in
- * its body one; best first, and on a tie the questions and answers first ("batteribyte"
+ * its body one, times the word's weight (wordWeights: rarer words count more); a fact
+ * with any word is a result; best first, and on a tie the questions and answers first ("batteribyte"
  * matches every battery service as well as "Batteribyte: När behöver jag byta batteri?",
  * which a title order put after the first 12 devices; a named device still scores more). Word parts match ("skärm" finds "Skärmbyte"), which Swedish
  * compounds need and full-text search would miss. A few thousand facts per shop at most.
@@ -61,23 +77,49 @@ export class KnowledgeSearch {
         WHERE "tenantId" = ${tenantId} ${kindFilter}
         ORDER BY title LIMIT ${SEARCH_RESULTS}`;
     }
+    const weights = await this.weights(tenantId, words, kindFilter);
+    const points = (word: string) => Prisma.sql`
+      (CASE WHEN title ILIKE ${containing(word)} THEN 3 ELSE 0 END
+     + CASE WHEN body ILIKE ${containing(word)} THEN 1 ELSE 0 END)`;
+    const raw = Prisma.join(words.map(points), ' + ');
     const score = Prisma.join(
       words.map(
-        (word) => Prisma.sql`
-          (CASE WHEN title ILIKE ${containing(word)} THEN 3 ELSE 0 END
-         + CASE WHEN body ILIKE ${containing(word)} THEN 1 ELSE 0 END)`,
+        (word, index) =>
+          Prisma.sql`${weights[index]}::float8 * ${points(word)}`,
       ),
       ' + ',
     );
     return this.prisma.$queryRaw<FoundFact[]>`
       SELECT "sourceType", title, body FROM (
-        SELECT "sourceType", title, body, (${score}) AS score
+        SELECT "sourceType", title, body, (${raw}) AS raw, (${score}) AS score
         FROM "ChatKnowledge"
         WHERE "tenantId" = ${tenantId} ${kindFilter}
       ) scored
-      WHERE score > 0
-      ORDER BY score DESC, ("sourceType"::text IN ('faq', 'service_type_faq', 'trade_in_faq')) DESC, title
+      WHERE raw > 0
+      ORDER BY score DESC, raw DESC, ("sourceType"::text IN ('faq', 'service_type_faq', 'trade_in_faq')) DESC, title
       LIMIT ${SEARCH_RESULTS}`;
+  }
+
+  /** Each word's weight among the facts this search looks at (the shop's, of the kind asked) */
+  private async weights(
+    tenantId: string,
+    words: string[],
+    kindFilter: Prisma.Sql,
+  ): Promise<number[]> {
+    const counts = Prisma.join(
+      words.map(
+        (word) =>
+          Prisma.sql`count(*) FILTER (WHERE title ILIKE ${containing(word)} OR body ILIKE ${containing(word)})::int`,
+      ),
+      ', ',
+    );
+    const [row] = await this.prisma.$queryRaw<
+      { facts: number; counts: number[] }[]
+    >`
+      SELECT count(*)::int AS facts, ARRAY[${counts}] AS counts
+      FROM "ChatKnowledge"
+      WHERE "tenantId" = ${tenantId} ${kindFilter}`;
+    return wordWeights(row?.facts ?? 0, row?.counts ?? words.map(() => 0));
   }
 
   /**

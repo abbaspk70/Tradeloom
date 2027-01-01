@@ -299,10 +299,17 @@ answer test on their data (paid, with the user's agreement).
       every wording and the warranty page 11th (still 17th for "hur lång garanti batteribyte
       iPhone"). lagamobil is the model: its FAQ with "från 3 990 kr" was 6th–9th in the results,
       but the store search's iPhone 15 Pro Max page (prices in a booking app, none on the page)
-      made it answer "no price". **Proposed, not built**: the weighting in `KnowledgeSearch`
-      (changes every shop's search, so the answer test reruns before it goes live); lagamobil's
-      with option C, or a prompt line that a price in the shop's own facts wins over a store page
-      without one (answer test too).
+      made it answer "no price". **Built 2027-01-01** (not yet deployed): the weighting in
+      `KnowledgeSearch` (`wordWeights`). Answer test v26 (phoneneed, 92 cases × 3, with the
+      sample store and pages, graded by hand): 266 of 276 pass the fixed checks, no answer
+      misses a fact its case expects; the failures match the live code's on the same cases
+      (baseline, 11 store and form cases × 3: 3 failures, v27 with the weighting: 3). A prompt
+      line for lagamobil (a price in the shop's facts wins over a store page without one) was
+      tried in v26 and dropped: it made every iPhone 13 battery answer mention the 299 kr spare
+      part (product-vs-repair 0 of 3; 3 of 3 without it); lagamobil waits for option C. With the
+      weighting, asked through the same code: phonia's warranty follow-up 3 of 3 (7 days);
+      teknikpunkten's sending by post 2 of 3 (the miss searched only kind faq, which leaves out
+      web pages, then a word the page lacks).
 - **M3b Demo link by email** (proposed 2027-01-01; the link and page built 2027-01-01, the emails wait for the domain): the prospect tries their own bot
   from a link in an email, without a meeting or a call. Today only the operator can open a demo
   (Try it in the owner area, behind the super admin's sign-in, whose menu lists every shop), so

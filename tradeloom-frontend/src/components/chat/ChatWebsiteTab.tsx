@@ -27,6 +27,7 @@ import { API_URL } from '@/lib/api';
 import { chatSnippet } from '@/lib/chat-snippet';
 import type { ChatKey } from '@/types';
 import { LoadFailed } from '@/components/ui/load-failed';
+import { ChatInstallGuide } from './ChatInstallGuide';
 import { useChangeChatKey, useChatKeys } from './use-chat';
 
 /**
@@ -80,6 +81,8 @@ export function ChatWebsiteTab() {
           />
         )}
       </Card>
+
+      {newest && <ChatInstallGuide />}
 
       {keys.data.length > 0 && (
         <Card>

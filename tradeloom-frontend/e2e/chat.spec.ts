@@ -327,6 +327,20 @@ test('the line to paste is built from the newest key; a new key and a revoke ask
   await expect(page.getByRole('row', { name: /ck_live_first/ })).toContainText('Återkallad');
 });
 
+test('the step-by-step help shows the steps of the chosen website builder', async ({ page }) => {
+  await open(page, '/chat?tab=website');
+  await expect(page.getByRole('list', { name: /^Steg för/ })).toHaveCount(0);
+  await page.getByRole('combobox', { name: 'Din webbplats är byggd med' }).click();
+  await page.getByRole('option', { name: 'Shopify' }).click();
+  const steps = page.getByRole('list', { name: 'Steg för Shopify' });
+  await expect(steps.getByRole('listitem')).toHaveCount(5);
+  await expect(steps).toContainText('Sök efter </body>');
+  await page.getByRole('combobox', { name: 'Din webbplats är byggd med' }).click();
+  await page.getByRole('option', { name: 'Wix' }).click();
+  await expect(page.getByRole('list', { name: 'Steg för Wix' })).toContainText('Body – slut');
+  await expect(page.getByText(/egen ansluten domän/)).toBeVisible();
+});
+
 test('without a key the tab offers to make one', async ({ page }) => {
   await open(page, '/chat?tab=website', { routes: chatApi({ keys: [] }).routes });
   await expect(page.getByText('Skapa en chattnyckel först; raden byggs av den.')).toBeVisible();

@@ -1735,11 +1735,55 @@
         }
       }
     },
+    "install": {
+      "title": "Steg för steg",
+      "description": "Välj vad din webbplats är byggd med för att se var raden ska in. Ingen utvecklare behövs: kopiera raden ovan först.",
+      "platform": "Din webbplats är byggd med",
+      "choose": "Välj…",
+      "stepsFor": "Steg för {platform}",
+      "check": "Öppna sedan din webbplats i ett nytt fönster: chattknappen syns i hörnet. Syns den inte, kontrollera att chatten är påslagen och att webbplatsens adress finns under Tillåtna webbplatser i Inställningar. Vissa verktyg kör raden bara på den publicerade webbplatsen, inte i sin redigerare.",
+      "shopify": {
+        "name": "Shopify",
+        "step1": "Öppna Webbutik → Teman i Shopifys admin.",
+        "step2": "Klicka på … (de tre prickarna) vid ditt nuvarande tema och sedan Redigera kod.",
+        "step3": "Öppna theme.liquid under Layout.",
+        "step4": "Sök efter {tag} nära slutet av filen (Ctrl+F, på Mac Cmd+F) och klistra in raden precis ovanför.",
+        "step5": "Klicka på Spara.",
+        "note": "Byter du tema senare, klistra in raden i det nya temat också."
+      },
+      "wordpress": {
+        "name": "WordPress eller WooCommerce",
+        "step1": "Öppna Tillägg → Lägg till nytt tillägg i WordPress, sök efter WPCode och installera och aktivera ”WPCode – Insert Headers and Footers”.",
+        "step2": "Öppna Code Snippets → Header & Footer.",
+        "step3": "Klistra in raden i rutan Footer.",
+        "step4": "Klicka på Save Changes.",
+        "note": "Har ditt tema en egen ruta för skript i sidfoten går det också: klistra in raden där i stället."
+      },
+      "wix": {
+        "name": "Wix",
+        "step1": "Öppna Inställningar → Anpassad kod (under Utveckling och integrationer) i Wix-panelen.",
+        "step2": "Klicka på + Lägg till anpassad kod och klistra in raden.",
+        "step3": "Ge den ett namn, till exempel Chatt, och välj Alla sidor.",
+        "step4": "Välj Body – slut under Placera koden i och klicka på Verkställ.",
+        "note": "Wix tillåter anpassad kod bara på en publicerad webbplats med en egen ansluten domän. Byter du domän tar Wix bort koden: lägg till den igen."
+      },
+      "squarespace": {
+        "name": "Squarespace",
+        "step1": "Öppna panelen Pages och sedan Website Tools → Code Injection.",
+        "step2": "Klistra in raden i rutan Footer.",
+        "step3": "Klicka på Save.",
+        "note": "Code Injection finns i Squarespaces Core-plan och högre."
+      },
+      "other": {
+        "name": "Något annat, eller vet inte",
+        "step1": "Skicka raden till den som byggt eller sköter din webbplats och be dem klistra in den precis före {tag} på varje sida. Det tar några minuter."
+      }
+    },
     "website": {
       "loadFailed": "Chattnycklarna kunde inte laddas",
       "copyFailed": "Kopieringen misslyckades; markera raden och kopiera den",
       "addTitle": "Lägg till chatten på din webbplats",
-      "addDescription": "Klistra in den här raden på varje sida på din webbplats, precis före {tag} (på Shopify: temats theme.liquid). Chatten visas när den är påslagen och webbplatsen är en av de tillåtna under Inställningar.",
+      "addDescription": "Klistra in den här raden på varje sida på din webbplats, precis före {tag}; stegen nedan visar var i ditt webbplatsverktyg. Chatten visas när den är påslagen och webbplatsen är en av de tillåtna under Inställningar.",
       "copy": "Kopiera",
       "copied": "Raden kopierades",
       "keyFirst": "Skapa en chattnyckel först; raden byggs av den.",

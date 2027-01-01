@@ -1735,11 +1735,55 @@
         }
       }
     },
+    "install": {
+      "title": "Step by step",
+      "description": "Choose what your website is built with to see where the line goes. No developer needed: copy the line above first.",
+      "platform": "Your website is built with",
+      "choose": "Choose…",
+      "stepsFor": "Steps for {platform}",
+      "check": "Then open your website in a new window: the chat button shows in the corner. If it does not, check that the chat is switched on and that the website’s address is under Allowed websites in Settings. Some builders run the line only on the published site, not in their editor.",
+      "shopify": {
+        "name": "Shopify",
+        "step1": "In Shopify’s admin, open Online Store → Themes.",
+        "step2": "On your current theme, click … (the three dots), then Edit code.",
+        "step3": "Under Layout, open theme.liquid.",
+        "step4": "Find {tag} near the end of the file (Ctrl+F, on a Mac Cmd+F) and paste the line just above it.",
+        "step5": "Click Save.",
+        "note": "If you later change to another theme, paste the line into the new theme too."
+      },
+      "wordpress": {
+        "name": "WordPress or WooCommerce",
+        "step1": "In WordPress, open Plugins → Add New Plugin, search for WPCode, then install and activate “WPCode – Insert Headers and Footers”.",
+        "step2": "Open Code Snippets → Header & Footer.",
+        "step3": "Paste the line into the Footer box.",
+        "step4": "Click Save Changes.",
+        "note": "A theme with its own box for footer scripts works too: paste the line there instead."
+      },
+      "wix": {
+        "name": "Wix",
+        "step1": "In the Wix dashboard, open Settings → Custom code (under Development & integrations).",
+        "step2": "Click + Add Custom Code and paste the line.",
+        "step3": "Give it a name, such as Chat, and choose All pages.",
+        "step4": "Under Place code in, choose Body – end, then click Apply.",
+        "note": "Wix allows custom code only on a published site with its own domain connected. If you change the domain, Wix removes the code: add it again."
+      },
+      "squarespace": {
+        "name": "Squarespace",
+        "step1": "Open the Pages panel, then Website Tools → Code Injection.",
+        "step2": "Paste the line into the Footer box.",
+        "step3": "Click Save.",
+        "note": "Code injection is in Squarespace’s Core plan and higher."
+      },
+      "other": {
+        "name": "Something else, or I don’t know",
+        "step1": "Send the line to whoever built or looks after your website and ask them to paste it just before {tag} on every page. It takes a few minutes."
+      }
+    },
     "website": {
       "loadFailed": "The chat keys could not be loaded",
       "copyFailed": "Copying failed; select the line and copy it",
       "addTitle": "Add the chat to your website",
-      "addDescription": "Paste this line into every page of your website, just before {tag} (on Shopify: the theme’s theme.liquid). The chat appears when it is switched on and the website is one of the allowed ones in Settings.",
+      "addDescription": "Paste this line into every page of your website, just before {tag}; the steps below show where on your website builder. The chat appears when it is switched on and the website is one of the allowed ones in Settings.",
       "copy": "Copy",
       "copied": "The line was copied",
       "keyFirst": "Make a chat key first; the line is built from it.",

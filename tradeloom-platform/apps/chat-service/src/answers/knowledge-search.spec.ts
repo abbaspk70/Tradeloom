@@ -39,4 +39,54 @@ describe('KnowledgeSearch.basics', () => {
       }),
     );
   });
+
+  it('puts the home page’s opening first when the shop has no business profile', async () => {
+    const findMany = jest
+      .fn()
+      .mockResolvedValueOnce([
+        { sourceType: 'location', title: 'Butik', body: 'Adress: Gatan 1' },
+      ])
+      .mockResolvedValueOnce([
+        {
+          sourceType: 'web_page',
+          title: 'Web page: Priser (part 1 of 2)',
+          body: 'Page: https://www.example.se/priser/\nSkärmbyte 999 kr',
+        },
+        {
+          sourceType: 'web_page',
+          title: 'Web page: Example – vi lagar datorer (part 1 of 3)',
+          body: 'Page: https://www.example.se/\nVi lagar datorer och mobiler.',
+        },
+      ]);
+    const search = new KnowledgeSearch({
+      chatKnowledge: { findMany },
+    } as unknown as PrismaService);
+    const basics = await search.basics('t1');
+    expect(basics.map((fact) => fact.title)).toEqual([
+      'Web page: Example – vi lagar datorer (part 1 of 3)',
+      'Butik',
+    ]);
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: {
+          tenantId: 't1',
+          sourceType: 'web_page',
+          sourceId: { endsWith: ':1' },
+        },
+      }),
+    );
+  });
+
+  it('leaves the home page out when the business profile describes the shop', async () => {
+    const findMany = jest
+      .fn()
+      .mockResolvedValue([
+        { sourceType: 'business', title: 'PhoneNeed', body: 'Vi lagar' },
+      ]);
+    const search = new KnowledgeSearch({
+      chatKnowledge: { findMany },
+    } as unknown as PrismaService);
+    expect(await search.basics('t1')).toHaveLength(1);
+    expect(findMany).toHaveBeenCalledTimes(1);
+  });
 });

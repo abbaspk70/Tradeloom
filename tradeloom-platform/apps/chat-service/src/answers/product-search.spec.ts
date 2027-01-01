@@ -53,6 +53,7 @@ describe('parseProducts', () => {
               price: '359.00',
               available: true,
               url: '/products/samsung-laddare?_pos=1&_psq=laddare',
+              body: '<p>Snabbladdare <style>.x{color:red}</style>för <b>Samsung</b></p>',
             },
             {
               title: 'Kabel &amp; adapter',
@@ -70,12 +71,14 @@ describe('parseProducts', () => {
         price: '359\u00a0kr',
         inStock: true,
         url: 'https://shop.example/products/samsung-laddare',
+        description: 'Snabbladdare för Samsung',
       },
       {
         title: 'Kabel & adapter',
         price: '129\u00a0kr',
         inStock: false,
         url: null,
+        description: null,
       },
     ]);
   });
@@ -91,6 +94,8 @@ describe('parseProducts', () => {
         },
         is_in_stock: true,
         permalink: 'https://woo.example/produkt/iphone-15-skal/',
+        short_description: '',
+        description: '<p>Laga iPhone 15: Skärmbyte 1 099 kr</p>',
       },
     ]);
     expect(parseProducts(woo, body)).toEqual([
@@ -99,8 +104,23 @@ describe('parseProducts', () => {
         price: 'SEK\u00a0199',
         inStock: true,
         url: 'https://woo.example/produkt/iphone-15-skal/',
+        description: 'Laga iPhone 15: Skärmbyte 1 099 kr',
       },
     ]);
+  });
+
+  it('keeps the start of a long description, where a repair product’s price list is', () => {
+    const body = JSON.stringify([
+      {
+        name: 'Laga iPhone 13',
+        short_description: `<div>Priser för iPhone 13 Batteribyte 499 kr ${'x'.repeat(3000)}</div>`,
+      },
+    ]);
+    const [product] = parseProducts(woo, body);
+    expect(product.description).toMatch(
+      /^Priser för iPhone 13 Batteribyte 499 kr x/,
+    );
+    expect(product.description).toHaveLength(1500);
   });
 
   it('refuses an answer of another shape and keeps at most 5 products', () => {
@@ -136,12 +156,27 @@ describe('helpers', () => {
   it('writes the products for the bot, or what to do when none were found', () => {
     expect(
       productsText(
-        [{ title: 'Laddare', price: '359 kr', inStock: null, url: null }],
+        [
+          {
+            title: 'Laddare',
+            price: '359 kr',
+            inStock: null,
+            url: null,
+            description: null,
+          },
+          {
+            title: 'Laga iPhone 13',
+            price: '899 kr',
+            inStock: true,
+            url: 'https://shop.example/product/iphone-13/',
+            description: 'Batteribyte 499 kr',
+          },
+        ],
         'laddare',
         'https://shop.example/search?q=laddare&type=product',
       ),
     ).toMatch(
-      /- Laddare \| 359 kr \| stock not shown \| no page\nAll the store's results for these words: https:\/\/shop\.example\/search\?q=laddare&type=product$/,
+      /- Laddare \| 359 kr \| stock not shown \| no page\n- Laga iPhone 13 \| 899 kr \| in stock \| https:\/\/shop\.example\/product\/iphone-13\/\n {2}Description: Batteribyte 499 kr\nAll the store's results for these words: https:\/\/shop\.example\/search\?q=laddare&type=product$/,
     );
     expect(productsText([], 'laddare', 'https://x')).toContain(
       'found no products',

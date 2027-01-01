@@ -115,13 +115,15 @@ const sampleProducts: Product[] = productsFile
   ? (JSON.parse(readFileSync(productsFile, 'utf8')) as Product[])
   : [];
 
-/** Products whose title has every word searched for, as a store's search would */
+/** Products whose title and description have every word searched for, as a store's search would */
 class SampleProductSearch extends ProductSearch {
   search(_tenant: string, _store: ProductStore, query: string) {
     const words = searchWords(query);
-    const found = sampleProducts.filter((product) =>
-      words.every((word) => product.title.toLowerCase().includes(word)),
-    );
+    const found = sampleProducts.filter((product) => {
+      const text =
+        `${product.title} ${product.description ?? ''}`.toLowerCase();
+      return words.every((word) => text.includes(word));
+    });
     // Prices as the real search writes them ("249 kr")
     const products = found.slice(0, 5).map((product) => ({
       ...product,

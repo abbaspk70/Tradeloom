@@ -204,12 +204,15 @@ answer test on their data (paid, with the user's agreement).
       always reads its home page.
     - **No description of the shop.** A demo has no business profile, so "what do you do",
       "which services" and "do you have a shop in Stockholm" depend on a search hit (phonia.se,
-      bikepath.se answered wrong first and corrected themselves). Fix: the home page's first part
-      always in the bot's context for a shop with web pages, or the demo's profile filled from
-      it; a prompt change (paid answer test).
+      bikepath.se answered wrong first and corrected themselves). Fixed 2027-01-01: without a
+      business profile the home page's first part is among the bot's basic facts.
     - **Repair products' prices not used.** phonia.se sells repairs as store products ("Laga
       iPhone 15", 1 099 kr) and the bot said it had no price: the rule "a product price is never
-      a repair price". With gigamex's option A in one prompt change.
+      a repair price". Fixed 2027-01-01: a product whose title names a repair is that repair's
+      price (a service fact still wins), and the store search gives each product's description
+      (phonia keeps the model's price list and the shops' hours there). Still open: phonecare.se's
+      repair products ("Samsung Galaxy S22 Batteribyte", 739 kr) are hidden from its own store
+      search and spread over 9 product sitemaps, of which a demo reads 5; gigamex's option A.
     - **Agent test of the demos, 2027-01-01** (8 questions each, asked through chat-service's
       Try it channel on the server and graded against the live sites; 10 demos, 58 of 80 right
       or honestly unknown): phonecare 1, gigamex 4, phonia 4, teknikpunkten 6, bikepath 6,
@@ -225,10 +228,10 @@ answer test on their data (paid, with the user's agreement).
          Fixed 2027-01-01 (`demo-pages.ts` KEY_PAGE, JUNK_PAGE).
       2. *Repair prices sold as store products* ignored (phonia, datorreparation: the search
          finds "iPhone 13 Skärmbyte – Soft OLED", the prompt rule drops it; phonecare's repair
-         products are not purchasable, so the search may leave them out). Prompt change.
+         products are hidden from its store search). Fixed 2027-01-01 but phonecare (above).
       3. *Follow-up questions* ("how long does it take?") searched without the subject before
          them; bikepath's bot took back a right answer when the new search found nothing.
-         Prompt or search change.
+         Fixed 2027-01-01: searched with the subject before, an answer from the facts kept.
       4. *An empty reply* (gigamex, and bikepath's earlier "price list"): the model ended
          without text (695 output tokens, not the limit), the question was saved and nothing
          else; the widget shows its error text. Affects every shop. Fix (small): log the stop

@@ -76,7 +76,11 @@ describe('systemPrompt', () => {
     );
     expect(withProducts).toContain('call search_products');
     expect(withProducts).toContain('never promise that something is in stock');
-    expect(withProducts).toContain('A product price is never a repair');
+    // A repair sold as a product counts; a part sold on its own does not
+    expect(withProducts).toContain(
+      'a product whose title names a repair or service',
+    );
+    expect(withProducts).toContain('is never the price of the repair');
     expect(withProducts).toContain('link the store, https://phoneneed.se');
   });
 });

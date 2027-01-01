@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ChatKnowledgeSource } from '@prisma/client';
-import { PrismaService } from '@app/shared';
+import { MAX_CHAT_WEB_PAGES, PrismaService } from '@app/shared';
 
 /** At most this many facts per search: enough for a device's services, small for the model */
 export const SEARCH_RESULTS = 12;
@@ -9,6 +9,8 @@ const MAX_WORDS = 8;
 // The basic facts in the instructions: a few kB, about 1 kB for phoneneed.se
 export const BASICS_MAX_CHARS = 8000;
 const BASIC_FACTS = 100;
+// A web page fact's body starts with its address (webPageFacts): a home page's has no path
+const HOME_PAGE_FACT = /^Page: https:\/\/[^/\s]+\/?\n/;
 
 export type FoundFact = {
   sourceType: ChatKnowledgeSource;
@@ -108,7 +110,7 @@ export class KnowledgeSearch {
    * pushed "Vad händer om slutpriset blir lägre?" out of the results (answer test v18)
    */
   async basics(tenantId: string): Promise<FoundFact[]> {
-    const facts = await this.prisma.chatKnowledge.findMany({
+    const found = await this.prisma.chatKnowledge.findMany({
       where: {
         tenantId,
         sourceType: { in: ['business', 'location', 'faq', 'trade_in_faq'] },
@@ -117,11 +119,31 @@ export class KnowledgeSearch {
       select: { sourceType: true, title: true, body: true },
       take: BASIC_FACTS,
     });
+    // Without a business profile (a demo, a shop that has not filled it in), the home page's
+    // opening describes the shop: "what do you do?" then needs no lucky search hit
+    const home = found.some((fact) => fact.sourceType === 'business')
+      ? null
+      : await this.homePageOpening(tenantId);
+    const facts = home ? [home, ...found] : found;
     let size = 0;
     return facts.filter(
       (fact) =>
         (size += fact.title.length + fact.body.length) <= BASICS_MAX_CHARS,
     );
+  }
+
+  /**
+   * The first part of the shop's home page (a web page whose address has no path), the
+   * first by title when the www. twin is read too; null when none is read
+   */
+  private async homePageOpening(tenantId: string): Promise<FoundFact | null> {
+    const firstParts = await this.prisma.chatKnowledge.findMany({
+      where: { tenantId, sourceType: 'web_page', sourceId: { endsWith: ':1' } },
+      orderBy: [{ title: 'asc' }, { id: 'asc' }],
+      select: { sourceType: true, title: true, body: true },
+      take: MAX_CHAT_WEB_PAGES,
+    });
+    return firstParts.find((fact) => HOME_PAGE_FACT.test(fact.body)) ?? null;
   }
 
   /** Whether the shop's knowledge has text from its web pages (the instructions mention them then) */

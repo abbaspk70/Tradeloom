@@ -1,6 +1,6 @@
 import { BRAND_NAME } from '@tradeloom/brand';
 import { request } from 'node:https';
-import type { IncomingMessage } from 'node:http';
+import type { IncomingHttpHeaders, IncomingMessage } from 'node:http';
 import { lookup as dnsLookup } from 'node:dns';
 import { BlockList, isIP } from 'node:net';
 import type { LookupFunction } from 'node:net';
@@ -18,7 +18,8 @@ export const READ_TIMEOUT_MS = 10_000;
 export const SITEMAP_TIMEOUT_MS = 30_000;
 export const MAX_PAGE_BYTES = 2 * 1024 * 1024;
 export const MAX_REDIRECTS = 3;
-const USER_AGENT = `${BRAND_NAME}Chat/1.0 (reads the shop's own pages for its website chat)`;
+const USER_AGENT_NAME = `${BRAND_NAME}Chat`;
+const USER_AGENT = `${USER_AGENT_NAME}/1.0 (reads the shop's own pages for its website chat)`;
 
 /**
  * A read that failed for a reason the shop can act on; the message is shown to it. `passing`:
@@ -144,10 +145,7 @@ export async function fetchPage(
     }
     if (status !== 200) {
       response.resume();
-      throw new PageReadError(
-        `The website answered ${status}`,
-        status >= 500 || status === 429,
-      );
+      throw statusError(status, response.headers);
     }
     const contentType = String(response.headers['content-type'] ?? '');
     const kind = contentType.split(';')[0].trim().toLowerCase();
@@ -170,6 +168,30 @@ export async function fetchPage(
     const body = await readBody(response, contentType, limits);
     return { url: current.toString(), contentType: kind, body };
   }
+}
+
+/**
+ * A read answered with another status than 200. A firewall that refuses servers (Cloudflare
+ * answers a hosting provider's addresses with its block page, whatever the user agent) is
+ * named, with what the shop can do: the plain status told it nothing (primemobile.se). Kept
+ * as passing: such a block is often switched on and off, and the last text stays meanwhile.
+ */
+export function statusError(
+  status: number,
+  headers: IncomingHttpHeaders,
+): PageReadError {
+  const cloudflare =
+    /cloudflare/i.test(String(headers.server ?? '')) || 'cf-ray' in headers;
+  if (cloudflare && (status === 403 || status === 503)) {
+    return new PageReadError(
+      `The website's firewall (Cloudflare) refused the reader (it answered ${status}). The shop can allow it in Cloudflare with a rule that skips the checks for the user agent "${USER_AGENT_NAME}"`,
+      true,
+    );
+  }
+  return new PageReadError(
+    `The website answered ${status}`,
+    status >= 500 || status === 429,
+  );
 }
 
 function checkAddress(url: URL, allowed: (origin: string) => boolean) {

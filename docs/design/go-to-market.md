@@ -164,7 +164,7 @@ answer test on their data (paid, with the user's agreement).
     rule once quoted a test store's campaign price). When a site's prices cannot be read, they
     are put into Tradeloom: option C (a price import on the demo's screen, reusing the chat-only
     shops' service import), built when a demo for such a shop matters to a sale. The firewall
-    message (primemobile) stays open: it is wording on the screen. Footer text once per site
+    message (primemobile, built the same day) is only wording on the screen. Footer text once per site
     (item 5 below) is optional: general, but it helped one site so far.
   - Still open, seen on the first three demos (2026-12-31):
     - **Repair prices held as store product options.** gigamex.se (WooCommerce, no products for
@@ -205,11 +205,12 @@ answer test on their data (paid, with the user's agreement).
       request from the live server with its block page ("Attention Required!", 403), with our
       reader's name and with a browser's alike, while the same pages open from a home
       connection: Cloudflare refuses the server's network (a hosting provider's addresses). Not
-      worked around (no other networks or disguises). The screen shows only "The website
-      answered 403". Open: say it in words (the site's firewall refused the reader, the shop can
-      allow it), and in the shop's setup a step to allow the reader in their firewall (a
-      Cloudflare rule on our User-Agent or the server's address); for a demo, option C's
-      import or pasted text.
+      worked around (no other networks or disguises). Fixed 2027-01-01: a 403 or 503 from
+      Cloudflare (its `server` or `cf-ray` header) is named on the page ("The website's
+      firewall (Cloudflare) refused the reader … a rule that skips the checks for the user agent
+      …"), on the demo's screen and a shop's web pages alike, and keeps the page's last text
+      (such blocks come and go). Like every page read error it is English on a Swedish screen.
+      For a demo of such a site: option C.
     - **A slow sitemap is skipped.** datorreparation.se's `page-sitemap.xml` (189 pages, made
       on request by Yoast) takes 14 s from the server, over the reader's 10 s, and a child
       sitemap that cannot be read is left out silently: the demo read no home page and no

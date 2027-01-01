@@ -3,6 +3,7 @@ import {
   fetchPage,
   isPublicAddress,
   PageReadError,
+  statusError,
 } from './page-fetch';
 
 describe('isPublicAddress', () => {
@@ -80,5 +81,26 @@ describe('decode', () => {
     expect(decode(Buffer.from('åäö'), 'text/html; charset=nonsense')).toBe(
       'åäö',
     );
+  });
+});
+
+describe('statusError', () => {
+  it('names a Cloudflare refusal and what the shop can do, and keeps the last text', () => {
+    const error = statusError(403, { server: 'cloudflare', 'cf-ray': 'x' });
+    expect(error.message).toMatch(
+      /^The website's firewall \(Cloudflare\) refused the reader \(it answered 403\)/,
+    );
+    expect(error.message).toMatch(/user agent "\w+Chat"$/);
+    expect(error.passing).toBe(true);
+  });
+
+  it('gives any other status as it is', () => {
+    const notFound = statusError(404, { server: 'cloudflare' });
+    expect(notFound.message).toBe('The website answered 404');
+    expect(notFound.passing).toBe(false);
+    expect(statusError(403, { server: 'nginx' }).message).toBe(
+      'The website answered 403',
+    );
+    expect(statusError(503, {}).passing).toBe(true);
   });
 });

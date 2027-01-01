@@ -251,9 +251,8 @@ answer test on their data (paid, with the user's agreement).
       the PS5 Hall Effect joysticks), phonecare 5 (its repair products hidden from its store
       search, as expected), phonia 4: its store search needs every word to match and its repair
       products say "Byt Skärm", so "skärmbyte iPhone 13" finds nothing while "iPhone 13" finds
-      "Laga iPhone 13" with the price list and the shops' hours. Open: when a search with the
-      model and the repair finds nothing, search the model alone (the tool's empty result says
-      so; a tool change, so the paid answer test).
+      "Laga iPhone 13" with the price list and the shops' hours. Fixed 2027-01-01: when every
+      word finds nothing, the store search tries the model alone once (answer test v25).
 
 ### Soon after
 

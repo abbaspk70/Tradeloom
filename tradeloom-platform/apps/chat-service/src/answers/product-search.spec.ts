@@ -1,5 +1,7 @@
 import {
+  ProductSearch,
   fromMinorUnits,
+  modelWords,
   parseProducts,
   plainText,
   productSearchUrl,
@@ -7,7 +9,7 @@ import {
   shopPrice,
   storeSearchPageUrl,
 } from './product-search';
-import type { ProductStore } from './product-search';
+import type { Product, ProductStore } from './product-search';
 
 const shopify: ProductStore = {
   platform: 'shopify',
@@ -181,5 +183,67 @@ describe('helpers', () => {
     expect(productsText([], 'laddare', 'https://x')).toContain(
       'found no products',
     );
+    // Products found by the model alone say so
+    expect(
+      productsText(
+        [
+          {
+            title: 'Laga iPhone 13',
+            price: null,
+            inStock: null,
+            url: null,
+            description: null,
+          },
+        ],
+        'iPhone 13',
+        'https://x',
+        'skärmbyte iPhone 13',
+      ),
+    ).toMatch(/^The store's search found nothing for "skärmbyte iPhone 13"/);
+  });
+
+  it('finds a search’s model words', () => {
+    expect(modelWords('Galaxy S22 skärmbyte')).toBe('Galaxy S22');
+    expect(modelWords('skärmbyte iPhone 13')).toBe('iPhone 13');
+    expect(modelWords('laga PS5 handkontroll')).toBe('laga PS5');
+    expect(modelWords('iPhone 13')).toBeNull();
+    expect(modelWords('laddare')).toBeNull();
+  });
+});
+
+describe('ProductSearch', () => {
+  class StubSearch extends ProductSearch {
+    calls: string[] = [];
+    protected find(_store: ProductStore, words: string): Promise<Product[]> {
+      this.calls.push(words);
+      return Promise.resolve(
+        words === 'iPhone 13'
+          ? [
+              {
+                title: 'Laga iPhone 13',
+                price: '899 kr',
+                inStock: true,
+                url: null,
+                description: 'Byt Skärm 999 kr',
+              },
+            ]
+          : [],
+      );
+    }
+  }
+
+  it('searches the model alone once when every word finds nothing', async () => {
+    const search = new StubSearch();
+    const text = await search.search('t1', woo, 'skärmbyte iPhone 13');
+    expect(search.calls).toEqual(['skärmbyte iPhone 13', 'iPhone 13']);
+    expect(text).toContain('found nothing for "skärmbyte iPhone 13"');
+    expect(text).toContain('Description: Byt Skärm 999 kr');
+  });
+
+  it('says nothing was found when the model alone finds nothing too', async () => {
+    const search = new StubSearch();
+    const text = await search.search('t1', woo, 'laddare Galaxy S22');
+    expect(search.calls).toEqual(['laddare Galaxy S22', 'Galaxy S22']);
+    expect(text).toContain('found no products for "laddare Galaxy S22"');
   });
 });

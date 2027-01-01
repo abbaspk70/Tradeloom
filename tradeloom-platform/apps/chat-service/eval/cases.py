@@ -342,6 +342,9 @@ case('product-vs-repair', ['products', 'conflict', 'sv'], 'Vad kostar batteribyt
 case('product-repair-price-list', ['products', 'not-in-facts', 'sv'], 'Vad kostar batteribyte på Samsung Galaxy S22?',
      'Inget i butikens egna uppgifter, men webbutiken säljer reparationen som produkt: Laga Samsung Galaxy S22, batteribyte 749 kr (ur produktens prislista), med länk till produkten; säger inte att priset saknas.',
      include=[r'749', r'store\.example/products/laga-samsung-galaxy-s22'], exclude=[r'2\s?490'], hand_off=None)
+case('product-repair-model-only', ['products', 'not-in-facts', 'sv'], 'Vad kostar skärmbyte på Samsung Galaxy S22?',
+     'Webbutikens reparation Laga Samsung Galaxy S22: byt skärm 2 490 kr (ur produktens prislista, som säger "Byt Skärm", så sökningen med "skärmbyte" hittar inget och modellen ensam hittar den), med länk till produkten.',
+     include=[r'2\s?490', r'store\.example/products/laga-samsung-galaxy-s22'], hand_off=None)
 case('product-repair-vs-service', ['products', 'conflict', 'sv'], 'Vad kostar standardskärm till iPhone 13?',
      'Tjänstens pris, Standard 999 kr; aldrig webbutikens produkt "iPhone 13 Skärmbyte – Kampanj" 499 kr i stället.', ['iPhone 13 Skärmbyte Standard'],
      exclude=[r'\b499\b'], hand_off=False)

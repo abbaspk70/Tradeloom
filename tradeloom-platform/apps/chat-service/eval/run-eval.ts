@@ -50,12 +50,7 @@ import type { FoundFact } from '../src/answers/knowledge-search';
 import type { ChatKnowledgeSource } from '@prisma/client';
 import { systemPrompt } from '../src/answers/chat-prompt';
 import { webPageFacts } from '../src/knowledge/facts';
-import {
-  ProductSearch,
-  productsText,
-  shopPrice,
-  storeSearchPageUrl,
-} from '../src/answers/product-search';
+import { ProductSearch, shopPrice } from '../src/answers/product-search';
 import type { Product, ProductStore } from '../src/answers/product-search';
 
 interface Case {
@@ -117,7 +112,7 @@ const sampleProducts: Product[] = productsFile
 
 /** Products whose title and description have every word searched for, as a store's search would */
 class SampleProductSearch extends ProductSearch {
-  search(_tenant: string, _store: ProductStore, query: string) {
+  protected find(_store: ProductStore, query: string): Promise<Product[]> {
     const words = searchWords(query);
     const found = sampleProducts.filter((product) => {
       const text =
@@ -129,9 +124,7 @@ class SampleProductSearch extends ProductSearch {
       ...product,
       price: product.price && shopPrice(product.price, SAMPLE_STORE),
     }));
-    return Promise.resolve(
-      productsText(products, query, storeSearchPageUrl(SAMPLE_STORE, query)),
-    );
+    return Promise.resolve(products);
   }
 }
 

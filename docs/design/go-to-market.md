@@ -246,6 +246,14 @@ answer test on their data (paid, with the user's agreement).
       4 → 4; no empty reply. Every miss left is a repair price held as a store product
       (phonecare's not-purchasable Shopify products, phonia's and datorreparation's WooCommerce
       products) or phonia's shop hours, which are only on those product pages: item 2.
+      Rerun 2027-01-01 after the repair-product change (974bb3e), the same 24 questions:
+      datorreparation 6 → 7 (the iPhone 13 screen: both store products, 999 and 599 kr; left:
+      the PS5 Hall Effect joysticks), phonecare 5 (its repair products hidden from its store
+      search, as expected), phonia 4: its store search needs every word to match and its repair
+      products say "Byt Skärm", so "skärmbyte iPhone 13" finds nothing while "iPhone 13" finds
+      "Laga iPhone 13" with the price list and the shops' hours. Open: when a search with the
+      model and the repair finds nothing, search the model alone (the tool's empty result says
+      so; a tool change, so the paid answer test).
 
 ### Soon after
 

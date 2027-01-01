@@ -274,6 +274,21 @@ answer test on their data (paid, with the user's agreement).
       its repair products, each as on the site. Left: the Sollentuna shop's hours, only in those
       products' descriptions after the price list (the bot searches its facts for hours, not the
       store).
+      **Full rerun 2027-01-01 evening** (e5b7594 live: repair products, the model-alone search, the
+      home page for a demo without a business fact; the same 80 questions, graded against the
+      live sites): **73 of 80** (was 58). phonecare 1 → 8 (its S22 repair prices 739 / 2 339 /
+      649 kr, the address and hours, sending in: checked on the site), bikepath 6 → 8,
+      datorreparation 6 → 8 (the opening hours now found), teknikfix 8, cykelverket 8,
+      teknikpunkten 6 → 7, hothelp 7 (weekend hours only in the footer: item 5), lagamobil 8 → 7,
+      gigamex 4 → 6 (no empty reply; iPhone 13 prices only in product options: option C),
+      phonia 4 → 6 (the Sollentuna hours: item above). Three answers right in the morning are
+      now misses, to look into before those links are sent: phonia's warranty follow-up after a
+      battery question ("not stated"; the garanti page says 7 days on batteries), teknikpunkten's
+      sending by post ("doesn't describe how"; the site does: a registered letter, the customer
+      pays postage to the shop) and lagamobil's iPhone 15 Pro Max screen ("no price"; its FAQ
+      says from 3 990 kr). Fine to send a link now: phonecare, bikepath, datorreparation,
+      teknikfix, cykelverket, hothelp; after the three misses: phonia, teknikpunkten, lagamobil;
+      gigamex after option C; primemobile (not in this test) still after option C.
 - **M3b Demo link by email** (proposed 2027-01-01; the link and page built 2027-01-01, the emails wait for the domain): the prospect tries their own bot
   from a link in an email, without a meeting or a call. Today only the operator can open a demo
   (Try it in the owner area, behind the super admin's sign-in, whose menu lists every shop), so

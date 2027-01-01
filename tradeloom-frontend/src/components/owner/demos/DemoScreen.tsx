@@ -95,7 +95,7 @@ function DemoDetails({ demo }: { demo: Demo }) {
           </Link>
         </Button>
       </div>
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ChatTryTab ask={ask} />
         <DemoPagesCard demoId={demo.tenantId} />
       </div>

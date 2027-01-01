@@ -55,6 +55,18 @@ const PAGES: ChatWebPageResponse[] = ChatWebPageListResponseSchema.parse([
     updatedAt: '2026-12-30T10:01:00.000Z',
     parts: 0,
   },
+  {
+    id: 'page-3',
+    url: 'https://www.exempelfix.se/chromebook-reparation-stockholm-vi-fixar-alla-problem/',
+    title: 'Chromebook Reparation Stockholm – Vi Fixar Alla Problem med skärm, batteri och tangentbord',
+    included: true,
+    status: 'read',
+    error: null,
+    readAt: '2026-12-30T10:01:00.000Z',
+    createdAt: '2026-12-30T10:00:00.000Z',
+    updatedAt: '2026-12-30T10:01:00.000Z',
+    parts: 2,
+  },
 ]);
 
 function demosApi(start: Demo[] = [demo()]) {
@@ -141,6 +153,14 @@ test('A demo shows what its bot read and answers in Try it', async ({ page }) =>
   expect(sent.find((call) => call.route === `POST /owner/demos/${DEMO_ID}/try`)?.body).toEqual({ message: 'Vad kostar en ny skärm?', conversationId: null });
   await page.getByRole('button', { name: 'Read the site again' }).click();
   await expect(page.getByText('No new pages').first()).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('A demo fits the screen: a long page title is cut, not the page widened', async ({ page }) => {
+  const { problems } = await open(page, `/owner/demos/${DEMO_ID}`);
+  await expect(page.getByText('Read: 2 parts')).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
   expect(problems).toEqual([]);
 });
 

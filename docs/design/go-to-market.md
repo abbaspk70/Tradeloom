@@ -301,7 +301,7 @@ answer test on their data (paid, with the user's agreement).
     with 3–4 suggested questions the operator picks from ones it answers well; what it read (its
     pages, and that prices entered in Tradeloom make it more exact); what happens when it does not
     know (the contact form and the lead it makes, shown with a sample); the plan's price from
-    `GET /plans` (or the pilot offer, below); and **I want this**. Nothing else of the dashboard.
+    `GET /plans` after three months free (decided below); and **I want this**. Nothing else of the dashboard.
   - **I want this asks the operator, never hands over by itself**: a link can be forwarded, so
     anyone holding it could otherwise claim the shop. The form asks name, email, phone and a
     message; the request is shown on the demo's screen and emailed to the operator's support
@@ -321,8 +321,9 @@ answer test on their data (paid, with the user's agreement).
     phone, message) to reach the prospect, and the questions asked through the link (the
     prospect's own words); both go with the demo (30 days, or on delete); on hand-over the
     request is deleted, the conversations stay as the shop's own.
-  - **Open for the user**: the price shown (the plan's or the pilot offer: free or half price for
-    2–3 months, Phase 1 step 4); the sending address (waits for the brand and the domain, M1);
+  - **Decided 2027-01-01**: the page offers three months free (the pilot offer, Phase 1 step 4),
+    then the plan's price from `GET /plans`.
+  - **Open for the user**: the sending address (waits for the brand and the domain, M1);
     whether the page names Tradeloom's other shops as references once they agree (step 5).
   - Effort: about 1½ days (the link and page about a day, I want this and the opened / asked view
     about half a day).

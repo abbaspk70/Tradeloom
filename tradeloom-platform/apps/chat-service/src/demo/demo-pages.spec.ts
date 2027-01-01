@@ -16,6 +16,13 @@ describe('demo pages', () => {
       'https://gigamex.se/mitt-konto/',
       'https://gigamex.se/sitemap/',
       'https://www.phonecare.se/agents.md',
+      // phonia.se and datorreparation.se: drafts, thank-you pages, theme parts, checkout steps
+      'https://phonia.se/test-2/',
+      'https://phonia.se/tack/',
+      'https://phonia.se/top-footer/',
+      'https://phonia.se/above-footer-2023/',
+      'https://datorreparation.se/kassan/',
+      'https://datorreparation.se/cookie-policy-eu/',
     ]) {
       expect([url, isDemoPage(url)]).toEqual([url, false]);
     }
@@ -102,6 +109,30 @@ describe('demo pages', () => {
       'https://l.se/guider/',
       'https://l.se/blogg/',
       'https://l.se/guider/iphone/laddar-inte/',
+    ]);
+  });
+
+  it('reads the pages visitors ask about before the rest (phonecare.se)', () => {
+    const categories = Array.from(
+      { length: 60 },
+      (_, n) => `https://www.phonecare.se/pages/reservdelar-${n}`,
+    );
+    const picked = pickDemoPages([
+      ...categories,
+      'https://www.phonecare.se/pages/kontakta-oss',
+      'https://www.phonecare.se/pages/om-oss',
+      'https://www.phonecare.se/pages/vanliga-fragor',
+      'https://www.phonecare.se/pages/besok-var-butik',
+      'https://www.phonecare.se/pages/skicka-in-laga',
+      'https://www.phonecare.se/pages/garantivillkor',
+    ]).slice(0, 6);
+    expect(picked.map((url) => new URL(url).pathname)).toEqual([
+      '/pages/kontakta-oss',
+      '/pages/om-oss',
+      '/pages/vanliga-fragor',
+      '/pages/besok-var-butik',
+      '/pages/skicka-in-laga',
+      '/pages/garantivillkor',
     ]);
   });
 

@@ -11,15 +11,33 @@ const PRODUCT_PATH = /^\/(products|product|produkt)\/[^/]+/i;
 const NOTHING_TO_LEARN =
   /^\/(cart|kassa|checkout|varukorg|mitt-konto|my-account|account|konto|search|sok|sitemap|feed|wp-json|wp-admin|wp-login\.php)(\/|$)/i;
 const NOT_A_PAGE = /\.(md|txt|xml|json|pdf|jpe?g|png|gif|webp|svg|zip)$/i;
+/**
+ * A page's last part naming a draft, a thank-you page, a theme's part or a checkout step
+ * (phonia.se's `/test-2/`, `/tack/`, `/top-footer/`; datorreparation.se's `/kassan/`)
+ */
+const JUNK_PAGE =
+  /^(test(-\d+)?|tack(-\d+)?|thank-?you|thanks|countdown|kassan|order|order-received|cookie-?policy[\w-]*|cookies)$|footer|header/i;
+
+const lastPart = (pathname: string) =>
+  pathname.split('/').filter(Boolean).at(-1) ?? '';
 
 export function isDemoPage(url: string): boolean {
   const { pathname } = new URL(url);
   return (
     !PRODUCT_PATH.test(pathname) &&
     !NOTHING_TO_LEARN.test(pathname) &&
-    !NOT_A_PAGE.test(pathname)
+    !NOT_A_PAGE.test(pathname) &&
+    !JUNK_PAGE.test(lastPart(pathname))
   );
 }
+
+/**
+ * What visitors ask first: contact, the shop and its hours, prices, questions, warranty,
+ * sending in, delivery, the services (phonecare.se's `/pages/kontakta-oss`, `/pages/om-oss`,
+ * `/pages/vanliga-fragor`, came last among 233 pages)
+ */
+const KEY_PAGE =
+  /^(kontakt|contact|om-oss|about|vanliga-fragor|faq|fragor-och-svar|priser|prislista|prices|pricing|butiker|vara-butiker|besok|hitta-hit|oppettider|opening-hours|garanti|warranty|skicka-in|leveransvillkor|frakt|shipping|kundservice|customer-service|alla-tjanster|tjanster|services)/i;
 
 /**
  * A sitemap index's children, the shop's own pages first, then its other content (a theme's
@@ -46,15 +64,18 @@ const ARTICLE_PATH =
   /^\/(blogg?|blogs?|guider?|guides?|nyheter|news|artiklar|articles?|tips)(\/|$)/i;
 
 /**
- * The pages a demo reads, in order: the home page first, articles and guides last, shorter
- * addresses before longer (sections before details); otherwise in the sitemaps' order, so a
- * blog's posts (its sitemap read last) come after the shop's pages at the same depth
+ * The pages a demo reads, in order: the home page first, then the pages visitors ask about
+ * (KEY_PAGE), articles and guides last, shorter addresses before longer (sections before
+ * details); otherwise in the sitemaps' order, so a blog's posts (its sitemap read last) come
+ * after the shop's pages at the same depth
  */
 export function pickDemoPages(pages: string[]): string[] {
   const rank = (url: string) => {
     const { pathname } = new URL(url);
     const depth = pathname.split('/').filter(Boolean).length;
-    return depth === 0 ? 0 : (ARTICLE_PATH.test(pathname) ? 1000 : 0) + depth;
+    if (depth === 0) return 0;
+    if (ARTICLE_PATH.test(pathname)) return 1000 + depth;
+    return (KEY_PAGE.test(lastPart(pathname)) ? 0 : 100) + depth;
   };
   return [...new Set(pages.filter(isDemoPage))].sort(
     (a, b) => rank(a) - rank(b),

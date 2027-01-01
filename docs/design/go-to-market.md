@@ -278,7 +278,7 @@ answer test on their data (paid, with the user's agreement).
   from a link in an email, without a meeting or a call. Today only the operator can open a demo
   (Try it in the owner area, behind the super admin's sign-in, whose menu lists every shop), so
   a visit would mean handing over that session and a call can only read answers aloud.
-  - **The email**: written and sent by the operator from their own mailbox, one shop at a time
+  - **The email**: written and sent by the operator from their company address, one shop at a time
     (5–10 in phase 1), never through Brevo: cold emails marked as spam would hurt the sender that
     carries password resets, leads and trade-in emails. To the business's own address on its
     website (info@, kontakt@), never an owner's personal one; only to companies (aktiebolag,
@@ -323,8 +323,10 @@ answer test on their data (paid, with the user's agreement).
     request is deleted, the conversations stay as the shop's own.
   - **Decided 2027-01-01**: the page offers three months free (the pilot offer, Phase 1 step 4),
     then the plan's price from `GET /plans`.
-  - **Open for the user**: the sending address (waits for the brand and the domain, M1);
-    whether the page names Tradeloom's other shops as references once they agree (step 5).
+  - **Decided 2027-01-01**: the emails go from a company address on the product's own domain,
+    never a personal mailbox, so sending waits for the brand and the domain (M1); the page is
+    built without references to other shops (Phase 1 step 5), which may be added later with
+    each shop's written agreement.
   - Effort: about 1½ days (the link and page about a day, I want this and the opened / asked view
     about half a day).
 

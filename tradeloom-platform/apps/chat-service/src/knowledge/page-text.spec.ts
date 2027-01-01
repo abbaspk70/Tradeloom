@@ -2,10 +2,12 @@ import {
   MAX_PARTS,
   PART_LENGTH,
   decodeEntities,
+  footerText,
   pageAddress,
   pageText,
   sitemapUrls,
   textParts,
+  withHomeFooter,
 } from './page-text';
 
 describe('pageText', () => {
@@ -115,5 +117,51 @@ describe('sitemapUrls', () => {
 describe('pageAddress', () => {
   it('drops the fragment', () => {
     expect(pageAddress('https://a.se/frakt#retur')).toBe('https://a.se/frakt');
+  });
+});
+
+describe('footerText and withHomeFooter', () => {
+  const home = `<html><body><header>Meny</header>
+    <main><h1>Välkommen</h1><p>Vi lagar telefoner.</p></main>
+    <footer><p>Öppettider</p><p>Mån–Fre 10–18</p><p>Lör–Sön 11–16</p>
+      <form><label>Nyhetsbrev</label></form><script>x()</script></footer>
+  </body></html>`;
+
+  it("reads the site's last footer without its form or scripts", () => {
+    expect(footerText(home)).toBe('Öppettider\nMån–Fre 10–18\nLör–Sön 11–16');
+    expect(
+      footerText(
+        '<article><footer>Skriven av</footer></article><footer>Adress</footer>',
+      ),
+    ).toBe('Adress');
+    expect(footerText('<main>Inget</main>')).toBe('');
+  });
+
+  it('keeps the footer once, on the home page only', () => {
+    const text = pageText(home).text;
+    expect(withHomeFooter('https://shop.example/', text, home)).toBe(
+      "Välkommen\nVi lagar telefoner.\nThe site's footer:\nÖppettider\nMån–Fre 10–18\nLör–Sön 11–16",
+    );
+    expect(withHomeFooter('https://shop.example/om-oss', text, home)).toBe(
+      text,
+    );
+    // A page whose own text already holds it
+    const plain =
+      '<body><p>Hej</p><p>Adress 1</p><footer>Adress 1</footer></body>';
+    expect(
+      withHomeFooter('https://shop.example/', 'Hej\nAdress 1', plain),
+    ).toBe('Hej\nAdress 1');
+  });
+
+  it('keeps room for the footer on a long home page, so its parts keep it', () => {
+    const html = `<main>${Array.from({ length: 40 }, () => `<p>${'a'.repeat(1000)}</p>`).join('')}</main><footer>Lör 11–16</footer>`;
+    const text = withHomeFooter(
+      'https://shop.example/',
+      pageText(html).text,
+      html,
+    );
+    expect(text.length).toBeLessThanOrEqual(MAX_PARTS * PART_LENGTH);
+    const parts = textParts(text);
+    expect(parts.at(-1)).toContain('Lör 11–16');
   });
 });

@@ -164,6 +164,50 @@ export function pageText(html: string): { title: string | null; text: string } {
   };
 }
 
+/** At most this many characters of the site's footer kept with the home page */
+export const MAX_FOOTER_LENGTH = 2000;
+
+/**
+ * The text of the site's footer (its last <footer>), or '' when it has none. The home page
+ * keeps it once: opening hours, the address and contacts are often written only there, and
+ * left out of every page's facts with the rest of the frame.
+ */
+export function footerText(html: string): string {
+  const withoutHidden = removeElements(
+    html.replace(/<!--[\s\S]*?-->/g, ' '),
+    HIDDEN,
+  );
+  const footers = [
+    ...withoutHidden.matchAll(/<footer\b[^>]*>([\s\S]*?)<\/footer\s*>/gi),
+  ];
+  const last = footers.at(-1)?.[1];
+  if (!last) return '';
+  return toText(
+    markStruckThrough(removeElements(last, ['form', 'dialog'])),
+  ).slice(0, MAX_FOOTER_LENGTH);
+}
+
+/**
+ * A page's text as kept, at most maxLength characters: the home page (the address without a
+ * path) with the site's footer at its end, unless its text already holds it. A long home page
+ * gives up its last parts for the footer, so textParts keeps it within MAX_PARTS.
+ */
+export function withHomeFooter(
+  url: string,
+  text: string,
+  html: string,
+  maxLength = MAX_PARTS * PART_LENGTH,
+): string {
+  const footer = new URL(url).pathname === '/' ? footerText(html) : '';
+  if (!footer || text.includes(footer)) return text.slice(0, maxLength);
+  const note = `The site's footer:\n${footer}`;
+  const kept = textParts(text)
+    .slice(0, MAX_PARTS - textParts(note).length)
+    .join('\n')
+    .slice(0, maxLength - note.length - 1);
+  return kept ? `${kept}\n${note}` : note;
+}
+
 /**
  * A page's text in parts of at most PART_LENGTH characters, split between lines (a longer
  * line between words), at most MAX_PARTS

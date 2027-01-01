@@ -27,6 +27,7 @@ import {
   pageText,
   sitemapUrls,
   textParts,
+  withHomeFooter,
 } from './page-text';
 
 /** A page is read again after this many days */
@@ -248,8 +249,14 @@ export class ChatWebPages {
         'html',
       );
       const read = pageText(fetched.body);
-      result = read.text
-        ? { title: read.title, text: read.text.slice(0, MAX_TEXT_LENGTH) }
+      const text = withHomeFooter(
+        page.url,
+        read.text,
+        fetched.body,
+        MAX_TEXT_LENGTH,
+      );
+      result = text
+        ? { title: read.title, text }
         : { error: new PageReadError('The page has no text') };
     } catch (error) {
       if (!(error instanceof PageReadError)) throw error;

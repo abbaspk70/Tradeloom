@@ -152,6 +152,20 @@ answer test on their data (paid, with the user's agreement).
   - Still open: the warning to the operator a few days before a demo is deleted (the list shows
     the days left instead); a lost `demo_plan_chosen` or `tenant_approved` event leaves the
     accepted shop on the Demo plan until the operator changes its plan on the Shops screen.
+  - **Rule for reading shops' websites (decided 2027-01-01).** A paying shop's services and
+    prices in Tradeloom are the source of truth (a chat-only shop imports them by CSV); reading
+    its website is a fallback, and for a demo it only has to be good enough for a sales meeting.
+    The reader and the bot get changes that help every shop (struck-through prices, an empty
+    reply asked again, follow-ups, the home page for a shop without a profile, repairs sold as
+    store products: a common way of running a shop), never workarounds for one site's setup: no
+    reading of product options (gigamex, option A below), booking apps (lagamobil, cykelverket)
+    or product pages a store hides from its own search (phonecare), and no new bot rules for
+    odd layouts (each one costs a paid answer test and can break another: the repair-product
+    rule once quoted a test store's campaign price). When a site's prices cannot be read, they
+    are put into Tradeloom: option C (a price import on the demo's screen, reusing the chat-only
+    shops' service import), built when a demo for such a shop matters to a sale. The firewall
+    message (primemobile) stays open: it is wording on the screen. Footer text once per site
+    (item 5 below) is optional: general, but it helped one site so far.
   - Still open, seen on the first three demos (2026-12-31):
     - **Repair prices held as store product options.** gigamex.se (WooCommerce, no products for
       sale, only repairs) has one product per model at 0 kr whose real prices are add-on options
@@ -163,7 +177,8 @@ answer test on their data (paid, with the user's agreement).
       change, so the paid answer test is run again on the server, with the user's OK); (B) keep
       option labels in the page reader, so the model pages read as knowledge give the prices
       (half a day; only the 50 pages read); (C) a CSV price import on the demo's screen (the
-      operator types or copies the prices). Not chosen yet.
+      operator types or copies the prices). Decided 2027-01-01: C, when needed (the rule above);
+      not A or B.
     - **Guides crowd out repair pages.** lagamobil.se's 50 slots: the brand repair-price pages,
       FAQ, price guarantee and contact are in, but about 30 go to troubleshooting guides
       (`/guider/…`, `/blogg/`), sorted with the repair pages by address depth, so model pages

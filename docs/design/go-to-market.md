@@ -253,6 +253,11 @@ answer test on their data (paid, with the user's agreement).
       products say "Byt Skärm", so "skärmbyte iPhone 13" finds nothing while "iPhone 13" finds
       "Laga iPhone 13" with the price list and the shops' hours. Fixed 2027-01-01: when every
       word finds nothing, the store search tries the model alone once (answer test v25).
+      After its deploy (ab8efe2) phonia 4 → 7: the iPhone 13 screen (899 / 1 299 / 2 599 kr), the
+      iPhone 15 battery (799 kr) and the iPhone 14 rear camera (1 199 kr, the lens 399 kr) from
+      its repair products, each as on the site. Left: the Sollentuna shop's hours, only in those
+      products' descriptions after the price list (the bot searches its facts for hours, not the
+      store).
 
 ### Soon after
 

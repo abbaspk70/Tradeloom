@@ -14,7 +14,7 @@ Handles all authentication concerns: user registration, login, JWT issuance, tok
 
 | | |
 |---|---|
-| **Owns** | The shop's people and sign-in: `User`, `RefreshToken`, `PasswordResetToken`, `EmailVerificationToken`, `ApiToken`, `TeamInvite`, `OAuthClient`, `OAuthAuthorizationCode`; issuing and validating JWTs. Signup creates the `Tenant` row (with the chosen plan's features and messages) in the same transaction as its first user, and the operator's approval or rejection sets its approval state; demo shops (`DemoService`, go-to-market.md M3): making them (`Tenant` approved, no people, `demoUntil`), listing them and handing them over; accepting a demo's invitation clears `demoUntil` |
+| **Owns** | The shop's people and sign-in: `User`, `RefreshToken`, `PasswordResetToken`, `EmailVerificationToken`, `ApiToken`, `TeamInvite`, `OAuthClient`, `OAuthAuthorizationCode`; issuing and validating JWTs. Signup creates the `Tenant` row (with the chosen plan's features and messages) in the same transaction as its first user, and the operator's approval or rejection sets its approval state; demo shops (`DemoService`, go-to-market.md M3): making them (`Tenant` approved, no people, `demoUntil`), listing them, keeping one 30 days from today (extend: never shortens, so never more than `DEMO_DAYS` past the operator's last decision) and handing them over; accepting a demo's invitation clears `demoUntil` |
 | **Takes in** | TCP from the gateway only |
 | **Reads, never writes** | `Plan` (billing-service's: the offered plans at signup); `BillingSettings.approveSignupsByHand` (billing-service's: whether a signup waits for the operator or for its owner's confirmed email, at signup, sign-in and confirmation); the shop's `Tenant` row for access (approved, active, `features`) on every sign-in and token check |
 | **Answers (TCP)** | `DEMO_LIST` / `DEMO_CREATE` / `DEMO_HAND_OVER` (super admins, at the gateway), `AUTH_*` (signup, login, refresh, `AUTH_VALIDATE_TOKEN` for every gateway request, `AUTH_VALIDATE_API_TOKEN`, passwords, email confirmation, profile, the person's own data), `AUTH_API_TOKEN_*`, `TEAM_*`, `SIGNUP_REVIEW_*`, `OAUTH_*` |
@@ -50,7 +50,7 @@ src/
   oauth.controller.ts / oauth.service.ts  # Claude's hosted connector: clients, codes, tokens (spec: oauth.service.spec.ts)
   email-verification.service.ts  # The confirm link: send (one per user, replaced), verify, Send again (spec: email-verification.service.spec.ts)
   signup-review.controller.ts / signup-review.service.ts  # Signups waiting for approval, the review emails; approve queues `tenant_approved` on `billing-events` (spec: signup-review.service.spec.ts). Signup reads the chosen `Plan` (offered only), creates the tenant with its features and messages and queues `tenant_signed_up`; plans, subscriptions and the Shops list are billing-service's
-  demo.controller.ts / demo.service.ts  # Demo shops: create (at most MAX_ACTIVE_DEMOS, the Demo plan's features), list (with the open hand-over), handOver (an offered plan; replaces an open invitation, TeamService.invite as Admin) (spec: demo.service.spec.ts)
+  demo.controller.ts / demo.service.ts  # Demo shops: create (at most MAX_ACTIVE_DEMOS, the Demo plan's features), list (with the open hand-over), handOver (an offered plan; replaces an open invitation, TeamService.invite as Admin), extend (`demoUntil` = now + DEMO_DAYS, only later) (spec: demo.service.spec.ts)
   tenant-access.ts     # Whether a shop's people may sign in: approved and active (spec: tenant-access.spec.ts)
   main.ts              # Bootstrap — listens on TCP port 4002
 ```
@@ -74,7 +74,7 @@ src/
 | Pattern | Description |
 |---|---|
 | `AUTH_SIGNUP` | Create tenant (pending, with the features of the plan asked for: `plan`, absent = every feature; its `slug` from `companyName` with `toSlug`, numbered `-2`, `-3`, … when taken (`firstFreeSlug`), or the `companySlug` an older page sends, 409 when taken) + admin user, email every super admin (`signup_review_alert`, naming the plan), answer `{ status: 'pending', waitsFor: 'approval' | 'email' }`; with `SIGNUP_AUTO_APPROVE=true` (test stacks; pinned false on the server) approved at once with tokens |
-| `DEMO_LIST` / `_CREATE` / `_HAND_OVER` | Super admins (at the gateway): the demos with their open hand-over; make one (409 `demoLimit` at 20, `demoPlanMissing`); hand one over (404 `demoNotFound`, 400 `planNotOfferedForHandOver`) |
+| `DEMO_LIST` / `_CREATE` / `_HAND_OVER` / `_EXTEND` | Super admins (at the gateway): the demos with their open hand-over; make one (409 `demoLimit` at 20, `demoPlanMissing`); hand one over (404 `demoNotFound`, 400 `planNotOfferedForHandOver`); keep one 30 days from today (404 `demoNotFound`) |
 | `SIGNUP_REVIEW_LIST` / `_APPROVE` / `_REJECT` / `_SET_FEATURES` | Super admins (at the gateway): signups by approval with their plan, paginated; approve (waiting or rejected; emails the owner `signup_approved` once) or reject (waiting only, 409 otherwise); set the shop's whole list of features (any state); never the reviewer's own shop (400) |
 | `OWNER_SHOP_LIST` | Super admins (at the gateway): every shop, newest first, paginated, `search` and `approval`; read-only, the one list across shops (docs/design/billing.md § 1) |
 | `AUTH_LOGIN` | Check credentials, return tokens |

@@ -168,6 +168,15 @@ export class OwnerDemosController {
     });
   }
 
+  /** Keeps the demo 30 days from today (a demo whose link waits to be sent) */
+  @Post(':tenantId/extend')
+  @HttpCode(HttpStatus.OK)
+  async extend(@Param('tenantId', ParseUUIDPipe) tenantId: string) {
+    return sendMessage(this.authClient, MESSAGE_PATTERNS.DEMO_EXTEND, {
+      tenantId,
+    });
+  }
+
   @Delete(':tenantId')
   async delete(@Param('tenantId', ParseUUIDPipe) tenantId: string) {
     return sendMessage(this.tenantClient, MESSAGE_PATTERNS.DEMO_DELETE, {

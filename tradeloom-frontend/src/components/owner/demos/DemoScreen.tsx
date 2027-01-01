@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ExternalLink, FileText, Presentation, RefreshCw, Send } from 'lucide-react';
+import { ArrowLeft, CalendarPlus, ExternalLink, FileText, Presentation, RefreshCw, Send } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -27,7 +27,7 @@ import type { ChatWebPage, Demo } from '@/types';
 import { handOverForm, handOverFormSchema, storeNote, toHandOverRequest, type HandOverForm } from './demo-form';
 import { DemoLinkCard } from './DemoLinkCard';
 import { DemoStateBadge } from './DemoStateBadge';
-import { useDeleteDemo, useDemoPages, useDemoTry, useDemos, useHandOverDemo, useReadDemoSite } from './use-demos';
+import { useDeleteDemo, useDemoPages, useDemoTry, useDemos, useExtendDemo, useHandOverDemo, useReadDemoSite } from './use-demos';
 
 const STATUS_TONES: Record<PageStatus['key'], BadgeTone> = { waiting: 'accent', failed: 'destructive', failedKept: 'attention', read: 'success', parts: 'success' };
 
@@ -66,7 +66,13 @@ function DemoDetails({ demo }: { demo: Demo }) {
   const router = useRouter();
   const ask = useDemoTry(demo.tenantId);
   const remove = useDeleteDemo();
+  const extend = useExtendDemo(demo.tenantId);
   const [handingOver, setHandingOver] = useState(false);
+  const keep = () =>
+    extend.mutate(undefined, {
+      onSuccess: (kept) => toast.success(`Kept until ${new Date(kept.demoUntil).toLocaleDateString('en-GB', { dateStyle: 'medium' })}`),
+      onError: (error) => toast.error(error instanceof Error ? error.message : 'The demo could not be kept longer'),
+    });
 
   return (
     <Page
@@ -82,10 +88,17 @@ function DemoDetails({ demo }: { demo: Demo }) {
         </span>
       }
       actions={
-        <Button onClick={() => setHandingOver(true)}>
-          <Send aria-hidden="true" />
-          {demo.handOver ? 'Hand over again' : 'Hand over'}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {/* A demo whose link waits to be sent: 30 days from today, never more */}
+          <Button variant="outline" loading={extend.isPending} onClick={keep}>
+            <CalendarPlus aria-hidden="true" />
+            Keep 30 days from today
+          </Button>
+          <Button onClick={() => setHandingOver(true)}>
+            <Send aria-hidden="true" />
+            {demo.handOver ? 'Hand over again' : 'Hand over'}
+          </Button>
+        </div>
       }
     >
       <div>

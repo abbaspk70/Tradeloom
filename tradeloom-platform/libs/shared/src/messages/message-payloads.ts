@@ -1166,6 +1166,8 @@ export interface MessagePayloads {
   // acts across shops; the rest name the demo, refused (404) for a shop that is not one
   [MESSAGE_PATTERNS.DEMO_LIST]: Record<string, never>;
   [MESSAGE_PATTERNS.DEMO_CREATE]: CreateDemoDto;
+  // Keeps a demo DEMO_DAYS from now (go-to-market.md M3)
+  [MESSAGE_PATTERNS.DEMO_EXTEND]: { tenantId: string };
   [MESSAGE_PATTERNS.DEMO_HAND_OVER]: {
     tenantId: string;
     operatorId: string;

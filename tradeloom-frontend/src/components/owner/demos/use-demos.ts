@@ -60,6 +60,15 @@ export function useHandOverDemo(demoId: string) {
   });
 }
 
+export function useExtendDemo(demoId: string) {
+  const { tenantId, withToken } = useTenantApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => withToken((token) => demosApi.extend(token, demoId))(),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: tenantKey(tenantId, DEMOS) }),
+  });
+}
+
 export function useDeleteDemo() {
   const { tenantId, withToken } = useTenantApi();
   const queryClient = useQueryClient();

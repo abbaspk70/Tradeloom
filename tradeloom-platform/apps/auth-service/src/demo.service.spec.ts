@@ -26,6 +26,7 @@ describe('DemoService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
+      updateMany: jest.fn(),
     },
     plan: { findUnique: jest.fn(), findFirst: jest.fn() },
     teamInvite: { deleteMany: jest.fn() },
@@ -211,5 +212,37 @@ describe('DemoService', () => {
     expect(prisma.tenant.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { demoUntil: { not: null } } }),
     );
+  });
+
+  describe('extend', () => {
+    it('keeps the demo 30 days from now, only while it is a demo', async () => {
+      prisma.tenant.findFirst.mockResolvedValue(row());
+      const later = new Date('2027-01-20T10:00:00Z');
+      await service.extend('t9', later);
+      expect(prisma.tenant.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 't9', demoUntil: { not: null } },
+        }),
+      );
+      expect(prisma.tenant.updateMany).toHaveBeenCalledWith({
+        where: { id: 't9', demoUntil: { not: null } },
+        data: { demoUntil: new Date('2027-02-19T10:00:00Z') },
+      });
+    });
+
+    it('never shortens a demo, so pressing it twice gives no more', async () => {
+      prisma.tenant.findFirst.mockResolvedValue(row());
+      // Made at `now`, already 30 days from `now`
+      await service.extend('t9', now);
+      expect(prisma.tenant.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('refuses a shop that is not a demo', async () => {
+      prisma.tenant.findFirst.mockResolvedValue(null);
+      await expect(service.extend('t1', now)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(prisma.tenant.updateMany).not.toHaveBeenCalled();
+    });
   });
 });

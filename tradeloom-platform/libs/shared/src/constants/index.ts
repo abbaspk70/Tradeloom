@@ -104,6 +104,7 @@ export const MESSAGE_PATTERNS = {
   DEMO_LIST: 'auth.demo.list',
   DEMO_CREATE: 'auth.demo.create',
   DEMO_HAND_OVER: 'auth.demo.hand_over',
+  DEMO_EXTEND: 'auth.demo.extend',
   DEMO_DELETE: 'tenant.demo.delete',
   CHAT_DEMO_READ_SITE: 'chat.demo.read_site',
   CHAT_DEMO_PAGES: 'chat.demo.pages',

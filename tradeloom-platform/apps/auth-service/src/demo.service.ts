@@ -158,6 +158,25 @@ export class DemoService {
     return toDemo(await this.findDemo(tenantId));
   }
 
+  /**
+   * Keeps the demo DEMO_DAYS from now (never shortens it): for a demo whose link waits to
+   * be sent. Pressed twice it gives no more, so a demo is never kept more than DEMO_DAYS
+   * past the operator's last decision to keep it (docs/design/personal-data.md).
+   */
+  async extend(tenantId: string, now = new Date()): Promise<Demo> {
+    const demo = await this.findDemo(tenantId);
+    const until = new Date(now.getTime() + DEMO_DAYS * DAY_MS);
+    // A hand-over accepted meanwhile cleared demoUntil: then nothing is written
+    if (demo.demoUntil && demo.demoUntil < until) {
+      await this.prisma.tenant.updateMany({
+        where: { id: tenantId, ...isDemo },
+        data: { demoUntil: until },
+      });
+      this.logger.log({ event: 'demo_extended', tenantId });
+    }
+    return toDemo(await this.findDemo(tenantId));
+  }
+
   private async findDemo(tenantId: string): Promise<DemoRow> {
     const demo = await this.prisma.tenant.findFirst({
       where: { id: tenantId, ...isDemo },

@@ -365,6 +365,11 @@ answer test on their data (paid, with the user's agreement).
     each shop's written agreement.
   - Effort: about 1½ days (the link and page about a day, I want this and the opened / asked view
     about half a day).
+  - **Keep 30 days from today** (built 2027-01-01): the demo's screen keeps a demo whose link
+    waits to be sent (the emails wait for the domain, and every demo is deleted 30 days after
+    it was made). It sets the end 30 days from today and never shortens it, so pressing it
+    twice gives no more and a demo is never kept more than 30 days past the operator's last
+    decision (personal-data.md).
   - **Built 2027-01-01** (not yet deployed): the demo's screen has a Demo link card (Make link: the
     address `/prova#<secret>` shown once with Copy, Make a new link replaces it, Switch off; up to
     four questions offered on the page, kept as the demo's chat suggestions; the I want this

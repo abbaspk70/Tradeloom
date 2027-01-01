@@ -113,6 +113,10 @@ function demosApi(start: Demo[] = [demo()]) {
       demos = demos.map((row) => ({ ...row, handOver: { email, expiresAt: '2099-01-06T10:00:00.000Z' } }));
       return { body: demos[0] };
     },
+    [`POST /owner/demos/${DEMO_ID}/extend`]: () => {
+      demos = demos.map((row) => ({ ...row, demoUntil: '2099-03-01T10:00:00.000Z' }));
+      return { body: demos[0] };
+    },
     [`DELETE /owner/demos/${DEMO_ID}`]: () => {
       demos = [];
       return { body: SuccessResponseSchema.parse({ success: true }) };
@@ -227,6 +231,14 @@ test('Hand over invites the owner with an offered plan', async ({ page }) => {
     lastName: 'Svensson',
     plan: 'chat_pro',
   });
+  expect(problems).toEqual([]);
+});
+
+test('Keep 30 days from today keeps the demo longer', async ({ page }) => {
+  const { problems, sent } = await open(page, `/owner/demos/${DEMO_ID}`);
+  await page.getByRole('button', { name: 'Keep 30 days from today' }).click();
+  await expect(page.getByText('Kept until 1 Mar 2099').first()).toBeVisible();
+  expect(sent.filter((call) => call.route === `POST /owner/demos/${DEMO_ID}/extend`)).toHaveLength(1);
   expect(problems).toEqual([]);
 });
 

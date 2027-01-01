@@ -121,6 +121,9 @@ export const demosApi = {
   handOver: (token: string, tenantId: string, data: HandOverDemoData) =>
     fetchParsed(Contracts.DemoSchema, `/owner/demos/${tenantId}/hand-over`, { method: 'POST', token, body: json(data) }),
 
+  /** Keeps the demo 30 days from today (never shortens it) */
+  extend: (token: string, tenantId: string) => fetchParsed(Contracts.DemoSchema, `/owner/demos/${tenantId}/extend`, { method: 'POST', token }),
+
   delete: (token: string, tenantId: string) =>
     fetchParsed(Contracts.SuccessResponseSchema, `/owner/demos/${tenantId}`, { method: 'DELETE', token }),
 

@@ -19,6 +19,11 @@ export class DemoController {
     return this.demos.create(dto);
   }
 
+  @MessagePattern(MESSAGE_PATTERNS.DEMO_EXTEND)
+  extend(@Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.DEMO_EXTEND>) {
+    return this.demos.extend(data.tenantId);
+  }
+
   @MessagePattern(MESSAGE_PATTERNS.DEMO_HAND_OVER)
   handOver(
     @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.DEMO_HAND_OVER>,

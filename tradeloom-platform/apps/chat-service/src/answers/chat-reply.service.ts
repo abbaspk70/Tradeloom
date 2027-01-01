@@ -95,7 +95,8 @@ export class ChatReplyService {
     if (conversation.messageCount >= CHAT_CONVERSATION_MAX_MESSAGES) {
       return limited('conversation');
     }
-    if (input.channel === 'widget' && !conversation.isNew) {
+    // Public channels (the widget, a demo's link); Try it is a signed-in person's own testing
+    if (input.channel !== 'try' && !conversation.isNew) {
       await this.refuseTooFast(tenantId, conversation.id);
     }
     const allowance = shop.allowance;

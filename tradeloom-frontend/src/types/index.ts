@@ -267,6 +267,12 @@ export type CreatedDemo = Contracts.CreatedDemo;
 export type DemoSiteRead = Contracts.DemoSiteRead;
 export type CreateDemoData = z.input<typeof Contracts.CreateDemoSchema>;
 export type HandOverDemoData = z.input<typeof Contracts.HandOverDemoSchema>;
+// A demo's link (go-to-market.md → M3b): the operator's card and the prospect's page
+export type DemoLinkState = Contracts.DemoLinkState;
+export type DemoLinkPage = Contracts.DemoLinkPage;
+export type DemoSuggestionsData = z.input<typeof Contracts.DemoSuggestionsSchema>;
+export type DemoLinkAskData = z.input<typeof Contracts.DemoLinkAskSchema>;
+export type DemoInterestData = z.input<typeof Contracts.DemoInterestSchema>;
 export type ShopPlan = Contracts.ShopPlan;
 export type ShopDeal = Contracts.ShopDeal;
 

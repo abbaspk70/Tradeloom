@@ -25,6 +25,7 @@ import { toast } from '@/components/ui/toast';
 import { plansApi } from '@/lib/api';
 import type { ChatWebPage, Demo } from '@/types';
 import { handOverForm, handOverFormSchema, storeNote, toHandOverRequest, type HandOverForm } from './demo-form';
+import { DemoLinkCard } from './DemoLinkCard';
 import { DemoStateBadge } from './DemoStateBadge';
 import { useDeleteDemo, useDemoPages, useDemoTry, useDemos, useHandOverDemo, useReadDemoSite } from './use-demos';
 
@@ -98,6 +99,9 @@ function DemoDetails({ demo }: { demo: Demo }) {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <ChatTryTab ask={ask} />
         <DemoPagesCard demoId={demo.tenantId} />
+      </div>
+      <div className="max-w-3xl">
+        <DemoLinkCard demoId={demo.tenantId} />
       </div>
       <Card className="max-w-3xl">
         <CardHeader>

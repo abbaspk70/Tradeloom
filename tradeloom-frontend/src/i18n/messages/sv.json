@@ -496,7 +496,9 @@
     "fieldMappingNotFound": "Raden i fältkopplingen hittades inte; den kan ha tagits bort",
     "syncTargetConfigNotFound": "Målinställningen hittades inte; den kan ha tagits bort",
     "collectionRulesNotFound": "Reglerna för produktserien hittades inte; de kan ha tagits bort",
-    "collectionOverrideNotFound": "Reglerna för den här produktserien hittades inte; de kan ha tagits bort"
+    "collectionOverrideNotFound": "Reglerna för den här produktserien hittades inte; de kan ha tagits bort",
+    "demoLinkNotFound": "Den här demolänken fungerar inte längre",
+    "demoInterestLimit": "För många förfrågningar för den här demon"
   },
   "ui": {
     "close": "Stäng",
@@ -2347,6 +2349,60 @@
     "pathPattern": "En sökväg som börjar med /, t.ex. /checkout, eller /cart* för varje sökväg som börjar så",
     "aPhoneNumber": "Ett telefonnummer",
     "tradeInTemplateField": "Ange minst en av beskrivningsmallen, mallen för SEO-rubrik, mallen för SEO-beskrivning och vanliga frågor"
+  },
+  "demoLink": {
+    "title": "En chattassistent för {shop}",
+    "intro": "Vi har satt upp en chattassistent för {shop} med texten på din egen webbplats. Fråga den det dina kunder brukar fråga: priser, öppettider, hur det går till.",
+    "fromBrand": "En demo från {brand}. Inget av detta finns på din webbplats än.",
+    "loading": "Laddar demon…",
+    "gone": "Länken fungerar inte längre",
+    "goneText": "Den kan ha stängts av eller ersatts. Be den som skickade den om en ny.",
+    "noLink": "Sidan behöver hela länken från mejlet",
+    "noLinkText": "Öppna länken precis som den står i mejlet: sista delen efter # behövs.",
+    "failed": "Demon kunde inte laddas",
+    "chat": {
+      "label": "Chatta med {bot}",
+      "botName": "Assistent",
+      "greeting": "Hej! Vad kan jag hjälpa dig med?",
+      "placeholder": "Skriv en fråga…",
+      "message": "Din fråga",
+      "send": "Skicka",
+      "writing": "Skriver…",
+      "newConversation": "Ny konversation",
+      "failed": "Inget svar just nu. Försök igen.",
+      "formShown": "Här visar chatten på din webbplats ett kontaktformulär: kunden lämnar namn och telefon eller mejl, och förfrågan kommer till dig som mejl och under Förfrågningar.",
+      "allowanceUsed": "Demon har använt sina svar för den här månaden. Hör av dig så fortsätter vi.",
+      "conversationLimit": "Den här konversationen är lång nog: starta en ny."
+    },
+    "how": {
+      "title": "Så fungerar det på din webbplats",
+      "always": "Den svarar dina kunder dygnet runt, på deras språk.",
+      "unknown": "När den inte vet tar den emot kundens kontaktuppgifter och skickar dem till dig.",
+      "overview": "Du ser alla frågor och förfrågningar i {brand} och lägger till det den ska kunna."
+    },
+    "read": {
+      "title": "Det här har den läst",
+      "text": "{count, plural, one {Den har lärt sig från # sida på din webbplats.} other {Den har lärt sig från # sidor på din webbplats.}} Med dina tjänster och priser inlagda i {brand} svarar den ännu mer exakt."
+    },
+    "offer": {
+      "title": "Tre månader gratis",
+      "text": "Prova den på din webbplats i {months} månader utan kostnad. Sedan från {price} i månaden ({plan}); du kan sluta när du vill.",
+      "textNoPrice": "Prova den på din webbplats i {months} månader utan kostnad; du kan sluta när du vill.",
+      "want": "Jag vill ha det här",
+      "sent": "Din förfrågan är skickad: vi hör av oss."
+    },
+    "interest": {
+      "title": "Jag vill ha det här",
+      "description": "Lämna dina uppgifter så hör vi av oss och sätter upp den på din webbplats.",
+      "name": "Ditt namn",
+      "email": "Mejl",
+      "phone": "Telefon",
+      "message": "Meddelande",
+      "send": "Skicka",
+      "cancel": "Avbryt",
+      "done": "Tack! Vi hör av oss.",
+      "failed": "Förfrågan kunde inte skickas"
+    }
   },
   "draftMessages": {
     "fields": {

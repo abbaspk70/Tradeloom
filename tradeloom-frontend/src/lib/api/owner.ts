@@ -4,6 +4,9 @@ import type {
   ChatTryMessageData,
   CreateDemoData,
   CreatePlanData,
+  DemoInterestData,
+  DemoLinkAskData,
+  DemoSuggestionsData,
   HandOverDemoData,
   OwnerPayingPageQuery,
   OwnerShopsPageQuery,
@@ -120,6 +123,29 @@ export const demosApi = {
 
   delete: (token: string, tenantId: string) =>
     fetchParsed(Contracts.SuccessResponseSchema, `/owner/demos/${tenantId}`, { method: 'DELETE', token }),
+
+  /** The demo's link (go-to-market.md → M3b): its state, the requests and what was asked */
+  link: (token: string, tenantId: string) => fetchParsed(Contracts.DemoLinkStateSchema, `/owner/demos/${tenantId}/link`, { token }),
+
+  /** A new link: the secret once; an earlier link stops working */
+  makeLink: (token: string, tenantId: string) =>
+    fetchParsed(Contracts.DemoLinkMadeSchema, `/owner/demos/${tenantId}/link`, { method: 'POST', token }),
+
+  linkOff: (token: string, tenantId: string) =>
+    fetchParsed(Contracts.SuccessResponseSchema, `/owner/demos/${tenantId}/link`, { method: 'DELETE', token }),
+
+  saveSuggestions: (token: string, tenantId: string, data: DemoSuggestionsData) =>
+    fetchParsed(Contracts.SuccessResponseSchema, `/owner/demos/${tenantId}/suggestions`, { method: 'PUT', token, body: json(data) }),
+};
+
+// A demo's page (public: the link's secret in each body, never in an address a server logs)
+export const demoLinkApi = {
+  page: (secret: string) => fetchParsed(Contracts.DemoLinkPageSchema, '/demo-link/page', { method: 'POST', body: json({ secret }) }),
+
+  ask: (data: DemoLinkAskData) => fetchParsed(Contracts.ChatReplyResponseSchema, '/demo-link/ask', { method: 'POST', body: json(data) }),
+
+  interest: (data: DemoInterestData) =>
+    fetchParsed(Contracts.SuccessResponseSchema, '/demo-link/interest', { method: 'POST', body: json(data) }),
 };
 
 // Tradeloom's own company details (public: the sign-in pages' foot, the sidebar, the owner area)

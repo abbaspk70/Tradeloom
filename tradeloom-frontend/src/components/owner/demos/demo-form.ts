@@ -1,7 +1,7 @@
-import { CreateDemoSchema, HandOverDemoSchema } from '@tradeloom/contracts';
+import { CreateDemoSchema, DemoSuggestionsSchema, HandOverDemoSchema, MAX_CHAT_SUGGESTIONS } from '@tradeloom/contracts';
 import { z } from 'zod';
 import { withContract } from '@/lib/form-contract';
-import type { CreateDemoData, Demo, DemoSiteRead, HandOverDemoData } from '@/types';
+import type { CreateDemoData, Demo, DemoSiteRead, DemoSuggestionsData, HandOverDemoData } from '@/types';
 
 // The owner area's Demos (docs/design/go-to-market.md → M3): the New demo and Hand over forms on
 // the form pattern, checked by the contracts the gateway checks, and a demo's state
@@ -43,3 +43,18 @@ const STORE_NAMES = { shopify: 'Shopify', woocommerce: 'WooCommerce' } as const;
 export function storeNote(store: DemoSiteRead['store']): string {
   return store ? `; it searches the ${STORE_NAMES[store]} store’s products live` : '';
 }
+
+// The demo link's page (go-to-market.md → M3b): the questions offered under the greeting, one
+// field each, empty ones left out
+const suggestionFields = z.object({ questions: z.array(z.string()).length(MAX_CHAT_SUGGESTIONS) });
+export type SuggestionsForm = z.infer<typeof suggestionFields>;
+export const suggestionsForm = (saved: readonly string[]): SuggestionsForm => ({
+  questions: Array.from({ length: MAX_CHAT_SUGGESTIONS }, (_, index) => saved[index] ?? ''),
+});
+export function toSuggestionsRequest(form: SuggestionsForm): DemoSuggestionsData {
+  return { suggestions: form.questions.map((question) => question.trim()).filter(Boolean) };
+}
+export const suggestionsFormSchema = withContract(suggestionFields, DemoSuggestionsSchema, toSuggestionsRequest);
+
+/** The page's address: the secret in the fragment, so it never reaches a server's log */
+export const demoLinkUrl = (origin: string, secret: string) => `${origin}/prova#${secret}`;

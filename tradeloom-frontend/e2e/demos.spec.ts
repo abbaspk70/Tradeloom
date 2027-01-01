@@ -4,6 +4,8 @@ import {
   ChatReplyResponseSchema,
   ChatWebPageListResponseSchema,
   CreatedDemoSchema,
+  DemoLinkMadeSchema,
+  DemoLinkStateSchema,
   DemoListSchema,
   DemoSchema,
   SuccessResponseSchema,
@@ -69,9 +71,33 @@ const PAGES: ChatWebPageResponse[] = ChatWebPageListResponseSchema.parse([
   },
 ]);
 
+const LINK_SECRET = 'Ab3_dE6-gH9jK2mN5pQ8sT1vW4yZ7bC0eF3hJ6kL9nP';
+
 function demosApi(start: Demo[] = [demo()]) {
   let demos = start.map((row) => ({ ...row }));
+  let link: { createdAt: string; firstOpenedAt: string | null; lastOpenedAt: string | null } | null = null;
+  let suggestions: string[] = [];
+  const linkState = () =>
+    DemoLinkStateSchema.parse({
+      link,
+      suggestions,
+      interests: [{ id: '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f', name: 'Anna Svensson', email: 'anna@example.test', phone: '070-123 45 67', message: 'Ring mig gärna', createdAt: '2026-12-31T09:00:00.000Z' }],
+      asked: [{ conversationId: '0b6f0c2a-1d3e-4f5a-8b9c-0d1e2f3a4b5c', text: 'Vad kostar skärmbyte?', createdAt: '2026-12-31T08:55:00.000Z' }],
+    });
   const routes: Record<string, FakeRoute> = {
+    [`GET /owner/demos/${DEMO_ID}/link`]: () => ({ body: linkState() }),
+    [`POST /owner/demos/${DEMO_ID}/link`]: () => {
+      link = { createdAt: '2026-12-31T10:00:00.000Z', firstOpenedAt: null, lastOpenedAt: null };
+      return { body: DemoLinkMadeSchema.parse({ secret: LINK_SECRET }) };
+    },
+    [`DELETE /owner/demos/${DEMO_ID}/link`]: () => {
+      link = null;
+      return { body: SuccessResponseSchema.parse({ success: true }) };
+    },
+    [`PUT /owner/demos/${DEMO_ID}/suggestions`]: (body) => {
+      suggestions = (body as { suggestions: string[] }).suggestions;
+      return { body: SuccessResponseSchema.parse({ success: true }) };
+    },
     'GET /owner/demos': () => ({ body: DemoListSchema.parse(demos) }),
     'POST /owner/demos': (body) => {
       const { website } = body as { website: string };
@@ -161,6 +187,23 @@ test('A demo fits the screen: a long page title is cut, not the page widened', a
   await expect(page.getByText('Read: 2 parts')).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+  expect(problems).toEqual([]);
+});
+
+test('Demo link makes a link shown once, saves the questions and lists the requests', async ({ page }) => {
+  const { problems, sent } = await open(page, `/owner/demos/${DEMO_ID}`);
+  await expect(page.getByText('No link yet.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'anna@example.test' })).toHaveAttribute('href', 'mailto:anna@example.test');
+  await expect(page.getByText('Vad kostar skärmbyte?')).toBeVisible();
+  await page.getByRole('button', { name: 'Make link' }).click();
+  await expect(page.getByLabel('The link (shown only now)')).toHaveValue(`http://127.0.0.1:4010/prova#${LINK_SECRET}`);
+  await page.getByLabel('Question 1').fill('När har ni öppet?');
+  await page.getByRole('button', { name: 'Save questions' }).click();
+  await expect(page.getByText('Questions saved').first()).toBeVisible();
+  expect(sent.find((call) => call.route === `PUT /owner/demos/${DEMO_ID}/suggestions`)?.body).toEqual({ suggestions: ['När har ni öppet?'] });
+  await page.getByRole('button', { name: 'Switch off' }).click();
+  await page.getByRole('alertdialog', { name: 'Switch the link off?' }).getByRole('button', { name: 'Switch off' }).click();
+  await expect(page.getByText('No link yet.')).toBeVisible();
   expect(problems).toEqual([]);
 });
 

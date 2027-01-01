@@ -24,7 +24,7 @@ tradeloom-platform/           # Backend monorepo
   apps/
     api-gateway/         # Port 4000 — only HTTP entry point; JWT + tenant guards; TCP clients to all services
     tenant-service/      # Port 4001 — tenant/org management; the operator's retention periods and deleting rejected signups and ended shops by them (docs/design/personal-data.md); deleting demo shops (the operator's Delete, and 30 days after they were made unless handed over); Tradeloom's own company details (public GET /company)
-    auth-service/        # Port 4002 — JWT issue/validate, refresh tokens, password resets, email confirmation, team members and invitations, signup approval and shop plans, demo shops (docs/design/go-to-market.md → M3: made from a prospect's website, handed over by invitation)
+    auth-service/        # Port 4002 — JWT issue/validate, refresh tokens, password resets, email confirmation, team members and invitations, signup approval and shop plans, demo shops (docs/design/go-to-market.md → M3: made from a prospect's website, handed over by invitation; M3b: a demo's public page from an emailed link, `/prova`, in chat-service)
     entity-service/      # Port 4003 — entities, attributes, variants, hierarchies
     node-service/        # Port 4004 — content nodes, SEO, hierarchical content
     image-service/       # Port 4005 — Cloudinary image management, image-upload queue

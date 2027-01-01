@@ -9,6 +9,7 @@ import { ChatQuestionService } from './knowledge/chat-question.service';
 import { ChatSimpleServices } from './knowledge/chat-simple-services';
 import { ChatWebPages } from './knowledge/chat-web-pages';
 import { ChatDemoController } from './demo/chat-demo.controller';
+import { ChatDemoLinkService } from './demo/chat-demo-link.service';
 import { ChatDemoService } from './demo/chat-demo.service';
 import { ChatPageQueue } from './knowledge/chat-page-queue';
 import { ChatPagesWorker } from './knowledge/chat-pages.worker';
@@ -63,6 +64,7 @@ import { WidgetAccessService } from './widget/widget-access.service';
     ChatSimpleServices,
     ChatWebPages,
     ChatDemoService,
+    ChatDemoLinkService,
     ChatPageQueue,
     ChatPagesWorker,
     ChatConversationService,

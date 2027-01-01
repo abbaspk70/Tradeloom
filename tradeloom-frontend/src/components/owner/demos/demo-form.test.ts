@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { demoFormSchema, demoState, handOverForm, handOverFormSchema, storeNote, toDemoRequest } from './demo-form';
+import {
+  demoFormSchema,
+  demoLinkUrl,
+  demoState,
+  handOverForm,
+  handOverFormSchema,
+  storeNote,
+  suggestionsForm,
+  toDemoRequest,
+  toSuggestionsRequest,
+} from './demo-form';
 
 describe('the New demo form', () => {
   it('sends an empty name as none, so the website’s host names the shop', () => {
@@ -39,5 +49,17 @@ describe('storeNote', () => {
   it('names the store whose products are searched, else nothing', () => {
     expect(storeNote('shopify')).toBe('; it searches the Shopify store’s products live');
     expect(storeNote(null)).toBe('');
+  });
+});
+
+describe('the demo link', () => {
+  it('offers the saved questions in four fields and sends the filled ones', () => {
+    const form = suggestionsForm(['Vad kostar skärmbyte?']);
+    expect(form.questions).toEqual(['Vad kostar skärmbyte?', '', '', '']);
+    expect(toSuggestionsRequest({ questions: [' Öppettider? ', '', 'Garanti?', ''] })).toEqual({ suggestions: ['Öppettider?', 'Garanti?'] });
+  });
+
+  it('puts the secret in the address’s fragment', () => {
+    expect(demoLinkUrl('https://app.example', 'abc')).toBe('https://app.example/prova#abc');
   });
 });

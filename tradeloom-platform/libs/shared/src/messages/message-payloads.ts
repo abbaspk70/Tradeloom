@@ -152,6 +152,8 @@ import type {
   NodeTypeRecord,
   TenantRecord,
   Demo,
+  DemoInterestDto,
+  DemoLinkMade,
   DemoSiteRead,
 } from '@tradeloom/contracts';
 import type {
@@ -1177,6 +1179,21 @@ export interface MessagePayloads {
     conversationId?: string | null;
     message: string;
   };
+  [MESSAGE_PATTERNS.CHAT_DEMO_LINK_MAKE]: { tenantId: string };
+  [MESSAGE_PATTERNS.CHAT_DEMO_LINK_OFF]: { tenantId: string };
+  [MESSAGE_PATTERNS.CHAT_DEMO_LINK_STATE]: { tenantId: string };
+  [MESSAGE_PATTERNS.CHAT_DEMO_SUGGESTIONS]: {
+    tenantId: string;
+    suggestions: string[];
+  };
+  // The demo's public page: no tenant yet, the link's secret decides it
+  [MESSAGE_PATTERNS.CHAT_DEMO_LINK_PAGE]: { secret: string };
+  [MESSAGE_PATTERNS.CHAT_DEMO_LINK_ASK]: {
+    secret: string;
+    conversationId?: string | null;
+    message: string;
+  };
+  [MESSAGE_PATTERNS.CHAT_DEMO_LINK_INTEREST]: { dto: DemoInterestDto };
   // Billing (billing-service). No tenantId: platform data, or the owner area's cross-shop
   // reads and writes (super admins, at the gateway)
   [MESSAGE_PATTERNS.PLAN_LIST_OFFERED]: Record<string, never>;
@@ -1435,6 +1452,8 @@ export interface MessageResults {
   [MESSAGE_PATTERNS.DEMO_CREATE]: Demo;
   // ...and returns what reading it queued with the demo
   [MESSAGE_PATTERNS.CHAT_DEMO_READ_SITE]: DemoSiteRead;
+  // The secret is shown once, by the gateway, to the operator
+  [MESSAGE_PATTERNS.CHAT_DEMO_LINK_MAKE]: DemoLinkMade;
   [MESSAGE_PATTERNS.TENANT_FIND_BY_SLUG]: TenantRecord;
   [MESSAGE_PATTERNS.ENTITY_TYPE_FIND_ALL]: EntityTypeRecord[];
   [MESSAGE_PATTERNS.NODE_TYPE_FIND_ALL]: NodeTypeRecord[];

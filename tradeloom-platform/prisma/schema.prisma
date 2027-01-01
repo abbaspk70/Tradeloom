@@ -97,6 +97,8 @@ model Tenant {
   emailTemplates        EmailTemplate[]
   tradeInPageTexts      TradeInPageText[]
   chatSettings          ChatSettings?
+  chatDemoLink          ChatDemoLink?
+  chatDemoInterests     ChatDemoInterest[]
   subscription          Subscription?
   ownPlanPrices         PlanPrice[]
   payments              Payment[]
@@ -1753,6 +1755,36 @@ model ChatSettings {
   updatedAt        DateTime @updatedAt
 }
 
+// A demo shop's link (docs/design/go-to-market.md → M3b): the prospect tries their bot from
+// it. Only the secret's hash is kept (the secret is in the address's fragment); one link per
+// demo, a new one replaces it, Switch off deletes it, and it works only while the shop is a
+// demo (demoUntil set)
+model ChatDemoLink {
+  tenantId      String    @id
+  tenant        Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  // sha256 of the secret, hex
+  secretHash    String    @unique
+  createdAt     DateTime  @default(now())
+  firstOpenedAt DateTime?
+  lastOpenedAt  DateTime?
+}
+
+// I want this on a demo's page: the prospect's name and contact, for the operator to check
+// it is the owner before Hand over (personal data: personal-data.md; deleted with the demo,
+// and by chat-service's retention worker once it is handed over)
+model ChatDemoInterest {
+  id        String   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name      String
+  email     String
+  phone     String?
+  message   String?
+  createdAt DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+}
+
 // A public key naming the shop in the website snippet (tl_chat_…). It is in every page
 // of the shop's site, so it grants nothing but "this is shop X's chat".
 model ChatKey {
@@ -1955,6 +1987,8 @@ model ChatKnowledge {
 enum ChatChannel {
   widget
   try
+  // A demo's link (go-to-market.md → M3b): the prospect, not the operator
+  demo_link
 }
 
 enum ChatMessageRole {

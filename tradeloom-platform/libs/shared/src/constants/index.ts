@@ -108,6 +108,14 @@ export const MESSAGE_PATTERNS = {
   CHAT_DEMO_READ_SITE: 'chat.demo.read_site',
   CHAT_DEMO_PAGES: 'chat.demo.pages',
   CHAT_DEMO_TRY: 'chat.demo.try',
+  // The demo link (go-to-market.md → M3b): the operator's side, then the prospect's page
+  CHAT_DEMO_LINK_MAKE: 'chat.demo.link.make',
+  CHAT_DEMO_LINK_OFF: 'chat.demo.link.off',
+  CHAT_DEMO_LINK_STATE: 'chat.demo.link.state',
+  CHAT_DEMO_SUGGESTIONS: 'chat.demo.suggestions',
+  CHAT_DEMO_LINK_PAGE: 'chat.demo.link.page',
+  CHAT_DEMO_LINK_ASK: 'chat.demo.link.ask',
+  CHAT_DEMO_LINK_INTEREST: 'chat.demo.link.interest',
   // Billing (billing-service, docs/design/billing.md). The public plan list; the rest is
   // the owner area (§ 1): super admins only, across every shop
   PLAN_LIST_OFFERED: 'billing.plan.list_offered',

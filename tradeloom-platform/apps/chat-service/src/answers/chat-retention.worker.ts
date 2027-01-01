@@ -77,15 +77,21 @@ export class ChatRetentionWorker implements OnModuleInit, OnModuleDestroy {
     const beforeMonth = {
       month: { lt: addMonths(usageMonth(at), -USAGE_MONTHS) },
     };
-    const [usage, statistics] = await Promise.all([
+    // A handed-over demo's link and its requests (go-to-market.md → M3b): the link's work is
+    // done and the prospect is now the shop's owner; a deleted demo takes both with it
+    const handedOver = { tenant: { demoUntil: null } };
+    const [usage, statistics, demoInterests] = await Promise.all([
       this.prisma.chatUsage.deleteMany({ where: beforeMonth }),
       this.prisma.chatMonth.deleteMany({ where: beforeMonth }),
+      this.prisma.chatDemoInterest.deleteMany({ where: handedOver }),
+      this.prisma.chatDemoLink.deleteMany({ where: handedOver }),
     ]);
     this.logger.log({
       event: 'chat_retention_done',
       conversations,
       usageRows: usage.count,
       statisticsRows: statistics.count,
+      demoInterests: demoInterests.count,
     });
   }
 }

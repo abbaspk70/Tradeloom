@@ -274,7 +274,7 @@ answer test on their data (paid, with the user's agreement).
       its repair products, each as on the site. Left: the Sollentuna shop's hours, only in those
       products' descriptions after the price list (the bot searches its facts for hours, not the
       store).
-- **M3b Demo link by email** (proposed 2027-01-01, not built): the prospect tries their own bot
+- **M3b Demo link by email** (proposed 2027-01-01; the link and page built 2027-01-01, the emails wait for the domain): the prospect tries their own bot
   from a link in an email, without a meeting or a call. Today only the operator can open a demo
   (Try it in the owner area, behind the super admin's sign-in, whose menu lists every shop), so
   a visit would mean handing over that session and a call can only read answers aloud.
@@ -329,6 +329,24 @@ answer test on their data (paid, with the user's agreement).
     each shop's written agreement.
   - Effort: about 1½ days (the link and page about a day, I want this and the opened / asked view
     about half a day).
+  - **Built 2027-01-01** (not yet deployed): the demo's screen has a Demo link card (Make link: the
+    address `/prova#<secret>` shown once with Copy, Make a new link replaces it, Switch off; up to
+    four questions offered on the page, kept as the demo's chat suggestions; the I want this
+    requests with mailto and tel links; the last 50 questions asked through the link; when it was
+    first and last opened). The secret is in the address's fragment, so it never reaches a server
+    log; the page posts it to `POST /api/demo-link/page | ask | interest` (public, `DemoLinkController`,
+    limited per IP: the page 20 a minute, asking and I want this as the widget's message and
+    lead). The page (`tradeloom-frontend` `/prova`, noindex, the sign-in pages' frame, Swedish
+    or English by the reader's choice): the shop's name, what it is, the chat in the shop's name,
+    logo, colour and greeting with the suggested questions, a note where the website would show
+    the contact form, three months free then the cheapest offered plan's monthly price, how it
+    works, the pages it read, and I want this in a dialog (name, email, phone, message; at most
+    20 per demo, 409 `demoInterestLimit`). A request is emailed to every active super admin in
+    their own language (`demo_interest_alert`, linking to the demo's screen) rather than a support
+    address, which does not exist until the company does. A link stops at once when switched
+    off, replaced, past the demo's 30 days, or the shop is handed over or deleted (404 `demoLinkNotFound`); the daily
+    retention job deletes a handed-over demo's link and requests. The contact form is a note in
+    the chat, not a working sample: a sample would store a lead from a prospect.
 
 ### Soon after
 

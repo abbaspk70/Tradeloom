@@ -62,6 +62,9 @@ export const API_ERRORS = {
   demoPlanMissing:
     'The Demo plan is missing; add a plan with the key demo on the Plans screen',
   demoNotFound: 'Demo not found',
+  // The demo link's page (go-to-market.md → M3b): switched off, replaced, or the demo is gone
+  demoLinkNotFound: 'This demo link no longer works',
+  demoInterestLimit: 'Too many requests for this demo',
   planNotOfferedForHandOver:
     'Hand over with a plan new shops can choose (offered on the Plans screen)',
 

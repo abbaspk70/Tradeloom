@@ -37,6 +37,14 @@ Om du inte väntade dig det här kan du strunta i mejlet.`,
 
 {what_now} {signups_link}`,
     },
+    demo_interest_alert: {
+      subject: `{shop_name} vill ha sin demo i ${BRAND_NAME}`,
+      body: `{name} ({email}, {phone}) bad om demon för {shop_name} via dess länk.
+
+{message}
+
+Kontrollera att det är butikens ägare och lämna sedan över: {demo_link}`,
+    },
     signup_approved: {
       subject: `Ditt ${BRAND_NAME}-konto är godkänt`,
       body: `Hej {first_name}!
@@ -132,6 +140,7 @@ Vill du byta paket eller avsluta innan dess gör du det under Abonnemang: {billi
     reviewOpensOnConfirm:
       'Inget behöver göras: registreringar godkänns inte för hand, så företaget öppnar när ägaren bekräftar sin e-postadress. Det finns på skärmen Signups:',
     reviewByHand: 'Ingen på företaget kan logga in förrän du godkänner det:',
+    noPhone: 'inget telefonnummer',
     usageNext: {
       80: 'När alla är använda visar chatten kontaktformuläret i stället för att svara, tills månaden är slut. Besökarna kan fortfarande nå dig den vägen.',
       100: 'Tills månaden är slut visar chatten kontaktformuläret i stället för att svara. Besökarnas meddelanden och förfrågningar sparas.',

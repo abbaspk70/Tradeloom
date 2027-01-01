@@ -35,6 +35,14 @@ If you did not expect this, ignore this email.`,
 
 {what_now} {signups_link}`,
     },
+    demo_interest_alert: {
+      subject: `{shop_name} wants its ${BRAND_NAME} demo`,
+      body: `{name} ({email}, {phone}) asked for {shop_name}'s demo from its link.
+
+{message}
+
+Check it is the shop's owner, then Hand over: {demo_link}`,
+    },
     signup_approved: {
       subject: `Your ${BRAND_NAME} account is approved`,
       body: `Hi {first_name},
@@ -130,6 +138,7 @@ To change plan or cancel before then, go to Billing: {billing_link}`,
     reviewOpensOnConfirm:
       'No action needed: signups are not approved by hand, so the shop opens when its owner confirms the email. It is on the Signups screen:',
     reviewByHand: 'Nobody of the shop can sign in until you approve it:',
+    noPhone: 'no phone',
     usageNext: {
       80: 'When all are used, the chat shows visitors the contact form instead of answering until the month ends. Visitors can still reach you that way.',
       100: 'Until the month ends, the chat shows visitors the contact form instead of answering. Their messages and contact forms are kept.',

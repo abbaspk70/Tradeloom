@@ -297,6 +297,32 @@ describe('the team invitation (Tradeloom’s own)', () => {
   });
 });
 
+describe('the demo request email (Tradeloom’s own)', () => {
+  it('tells a super admin who asked and links to the demo', () => {
+    const email = renderEmail(
+      {
+        kind: 'demo_interest_alert',
+        data: {
+          shopName: 'exempelfix.se',
+          name: 'Anna Svensson',
+          email: 'anna@example.test',
+          phone: null,
+          message: null,
+          demoId: 'd1',
+        },
+      },
+      TRADELOOM_TEXTS.demo_interest_alert,
+      TRADELOOM_SENDER,
+      'https://app.example',
+    );
+    expect(email.subject).toBe('exempelfix.se wants its Tradeloom demo');
+    expect(email.text).toContain(
+      "Anna Svensson (anna@example.test, no phone) asked for exempelfix.se's demo from its link.",
+    );
+    expect(email.text).toContain('https://app.example/owner/demos/d1');
+  });
+});
+
 describe('the signup approval emails (Tradeloom’s own)', () => {
   it('tells a super admin who signed up and links to the Signups screen', () => {
     const email = renderEmail(

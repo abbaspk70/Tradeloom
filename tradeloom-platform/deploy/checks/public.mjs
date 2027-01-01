@@ -10,6 +10,12 @@ ok('/api/health: 200', (await status('/api/health')) === 200);
 const pages = ['/', '/login', '/signup', '/dashboard', '/chat', '/chat/leads', '/settings'];
 const pageStatus = await Promise.all(pages.map((path) => status(path)));
 ok('pages: 200', pageStatus.every((s) => s === 200), pages.map((p, i) => `${p} ${pageStatus[i]}`).join(', '));
+// A demo's page (go-to-market.md → M3b): never indexed; its routes open only with a demo link's secret
+const demoPage = await (await fetch(`${SITE}/prova`)).text();
+ok('/prova: noindex', /<meta name="robots" content="noindex, nofollow"/.test(demoPage));
+const demoLink = async (body) => (await fetch(`${SITE}/api/demo-link/page`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).status;
+const [noSecret, unknownSecret] = await Promise.all([demoLink({}), demoLink({ secret: 'x'.repeat(43) })]);
+ok('/api/demo-link/page: 400 without a secret, 404 with an unknown one', noSecret === 400 && unknownSecret === 404, `${noSecret}, ${unknownSecret}`);
 for (const arg of process.argv.slice(2)) {
   const named = /^(GET|POST|PUT|PATCH|DELETE):(\/.*)$/i.exec(arg);
   const route = named ? named[2] : arg;

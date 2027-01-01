@@ -9,11 +9,13 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import {
   ChatTryMessageSchema,
   CreateDemoSchema,
+  DemoSuggestionsSchema,
   HandOverDemoSchema,
   MESSAGE_PATTERNS,
   SERVICES,
@@ -27,6 +29,7 @@ import type {
   CreateDemoDto,
   CreatedDemo,
   DemoSiteRead,
+  DemoSuggestionsDto,
   HandOverDemoDto,
 } from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
@@ -109,6 +112,46 @@ export class OwnerDemosController {
       conversationId: dto.conversationId,
       message: dto.message,
     });
+  }
+
+  /** The demo's link (go-to-market.md → M3b): a new secret, shown once; an earlier link stops */
+  @Post(':tenantId/link')
+  @HttpCode(HttpStatus.OK)
+  async makeLink(@Param('tenantId', ParseUUIDPipe) tenantId: string) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_DEMO_LINK_MAKE, {
+      tenantId,
+    });
+  }
+
+  @Delete(':tenantId/link')
+  async linkOff(@Param('tenantId', ParseUUIDPipe) tenantId: string) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_DEMO_LINK_OFF, {
+      tenantId,
+    });
+  }
+
+  /** The link's state, the requests from it and what was asked through it */
+  @Get(':tenantId/link')
+  async linkState(@Param('tenantId', ParseUUIDPipe) tenantId: string) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_DEMO_LINK_STATE, {
+      tenantId,
+    });
+  }
+
+  /** The questions offered under the greeting on the demo's page */
+  @Put(':tenantId/suggestions')
+  async suggestions(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @ZodBody(DemoSuggestionsSchema) dto: DemoSuggestionsDto,
+  ) {
+    return sendMessage(
+      this.chatClient,
+      MESSAGE_PATTERNS.CHAT_DEMO_SUGGESTIONS,
+      {
+        tenantId,
+        suggestions: dto.suggestions,
+      },
+    );
   }
 
   @Post(':tenantId/hand-over')

@@ -66,6 +66,7 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { TenantGuard } from './guards/tenant.guard';
 import { ChatController } from './controllers/chat.controller';
 import { ChatWidgetController } from './controllers/chat-widget.controller';
+import { DemoLinkController } from './controllers/demo-link.controller';
 import { ChatLeadController } from './controllers/chat-lead.controller';
 
 // Each downstream service is a TCP client at <PREFIX>_SERVICE_HOST / _PORT
@@ -124,6 +125,7 @@ const tcpClient = (
     StripeWebhookController,
     ChatController,
     ChatWidgetController,
+    DemoLinkController,
     ChatLeadController,
     OAuthController,
     ContentDraftController,

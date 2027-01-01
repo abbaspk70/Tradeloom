@@ -64,7 +64,7 @@ export const ChatWebPageStatusValues = ['waiting', 'read', 'failed'] as const;
 
 export const ChatDraftActionValues = ['createQuestion', 'updateQuestion', 'deleteQuestion', 'createService', 'updateService', 'deleteService', 'addWebPage', 'updateWebPage', 'deleteWebPage'] as const;
 
-export const ChatChannelValues = ['widget', 'try'] as const;
+export const ChatChannelValues = ['widget', 'try', 'demo_link'] as const;
 
 export const ChatMessageRoleValues = ['user', 'assistant'] as const;
 
@@ -896,6 +896,26 @@ export const ChatSettingsRecordSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 export type ChatSettingsRecord = z.infer<typeof ChatSettingsRecordSchema>;
+
+export const ChatDemoLinkRecordSchema = z.object({
+  tenantId: z.string(),
+  secretHash: z.string(),
+  createdAt: z.iso.datetime(),
+  firstOpenedAt: z.iso.datetime().nullable(),
+  lastOpenedAt: z.iso.datetime().nullable(),
+});
+export type ChatDemoLinkRecord = z.infer<typeof ChatDemoLinkRecordSchema>;
+
+export const ChatDemoInterestRecordSchema = z.object({
+  id: z.string(),
+  tenantId: z.string(),
+  name: z.string(),
+  email: z.string(),
+  phone: z.string().nullable(),
+  message: z.string().nullable(),
+  createdAt: z.iso.datetime(),
+});
+export type ChatDemoInterestRecord = z.infer<typeof ChatDemoInterestRecordSchema>;
 
 export const ChatKeyRecordSchema = z.object({
   id: z.string(),

@@ -22,6 +22,8 @@ export interface TradeloomPhrases {
   someAdmin: string;
   reviewOpensOnConfirm: string;
   reviewByHand: string;
+  // A demo request without a phone number
+  noPhone: string;
   usageNext: Record<80 | 100, string>;
   buyMore: (link: string) => string;
   conversations: (count: number, n: string) => string;
@@ -288,6 +290,23 @@ export const billingPriceChangeValues = (
     interval: phrases.interval[data.interval],
     moves_on: dayName(data.movesAt, locale),
     billing_link: billingLink(appUrl),
+  };
+};
+
+/** A prospect's request from a demo's link: who, and the demo's screen */
+export const demoInterestAlertValues = (
+  sender: Shop,
+  data: EmailData['demo_interest_alert'],
+  appUrl: string,
+): EmailValues => {
+  const { phrases } = languageOf(sender);
+  return {
+    shop_name: data.shopName,
+    name: data.name,
+    email: data.email,
+    phone: data.phone ?? phrases.noPhone,
+    message: data.message ?? '',
+    demo_link: `${appUrl}/owner/demos/${data.demoId}`,
   };
 };
 

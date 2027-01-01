@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { demosApi } from '@/lib/api';
 import { tenantKey } from '@/lib/query/keys';
 import { useTenantApi } from '@/lib/query/use-tenant-api';
-import type { ChatTryMessageData, ChatWebPage, CreateDemoData, HandOverDemoData } from '@/types';
+import type { ChatTryMessageData, ChatWebPage, CreateDemoData, DemoSuggestionsData, HandOverDemoData } from '@/types';
 
 // The owner area's Demos (docs/design/go-to-market.md → M3). The keys start with the operator's
 // own shop, as every query's; 'demos' and the demo's id after it
@@ -68,3 +68,27 @@ export function useDeleteDemo() {
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: tenantKey(tenantId, DEMOS) }),
   });
 }
+
+/** The demo's link (go-to-market.md → M3b): its state, the requests and what was asked */
+export function useDemoLink(demoId: string) {
+  const { tenantId, withToken } = useTenantApi();
+  return useQuery({
+    queryKey: tenantKey(tenantId, DEMOS, demoId, 'link'),
+    queryFn: withToken((token) => demosApi.link(token, demoId)),
+    enabled: !!tenantId && !!demoId,
+  });
+}
+
+function useLinkChange<T = void, R = unknown>(demoId: string, change: (token: string, value: T) => Promise<R>) {
+  const { tenantId, withToken } = useTenantApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (value: T) => withToken((token) => change(token, value))(),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: tenantKey(tenantId, DEMOS, demoId, 'link') }),
+  });
+}
+
+export const useMakeDemoLink = (demoId: string) => useLinkChange(demoId, (token) => demosApi.makeLink(token, demoId));
+export const useDemoLinkOff = (demoId: string) => useLinkChange(demoId, (token) => demosApi.linkOff(token, demoId));
+export const useSaveDemoSuggestions = (demoId: string) =>
+  useLinkChange(demoId, (token, data: DemoSuggestionsData) => demosApi.saveSuggestions(token, demoId, data));

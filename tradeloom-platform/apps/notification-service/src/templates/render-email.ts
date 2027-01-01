@@ -41,6 +41,7 @@ import {
   chatUsageAlertValues,
   chatWeeklySummaryValues,
   signupReviewAlertValues,
+  demoInterestAlertValues,
   teamInviteValues,
 } from './tradeloom';
 import {
@@ -165,6 +166,8 @@ const placeholderValues = (
       return teamInviteValues(shop, content.data, appUrl);
     case 'signup_review_alert':
       return signupReviewAlertValues(shop, content.data, appUrl);
+    case 'demo_interest_alert':
+      return demoInterestAlertValues(shop, content.data, appUrl);
     case 'signup_approved':
       return signupApprovedValues(content.data, appUrl);
     case 'signup_received':

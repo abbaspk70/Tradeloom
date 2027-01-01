@@ -54,5 +54,10 @@ export const WIDGET_CONFIG_THROTTLE = {
   default: { ttl: MINUTE_MS, limit: 60 },
 };
 
+/** A demo's page (go-to-market.md → M3b), per IP: opening it now and then, never guessing links */
+export const DEMO_LINK_PAGE_THROTTLE = {
+  default: { ttl: MINUTE_MS, limit: 20 },
+};
+
 /** A screen's error reports, per browser IP: a broken screen in a loop, never a flood */
 export const CLIENT_ERROR_THROTTLE = { default: { ttl: MINUTE_MS, limit: 10 } };

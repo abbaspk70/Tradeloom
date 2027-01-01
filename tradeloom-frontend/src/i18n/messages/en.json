@@ -496,7 +496,9 @@
     "fieldMappingNotFound": "The field mapping row was not found; it may have been deleted",
     "syncTargetConfigNotFound": "The target setting was not found; it may have been deleted",
     "collectionRulesNotFound": "These collection rules were not found; they may have been deleted",
-    "collectionOverrideNotFound": "The rules for this collection were not found; they may have been deleted"
+    "collectionOverrideNotFound": "The rules for this collection were not found; they may have been deleted",
+    "demoLinkNotFound": "This demo link no longer works",
+    "demoInterestLimit": "Too many requests for this demo"
   },
   "ui": {
     "close": "Close",
@@ -2347,6 +2349,60 @@
     "pathPattern": "A path starting with /, e.g. /checkout, or /cart* for every path that starts so",
     "aPhoneNumber": "A phone number",
     "tradeInTemplateField": "Give at least one of the description template, the SEO title template, the SEO description template and the FAQ"
+  },
+  "demoLink": {
+    "title": "A chat assistant for {shop}",
+    "intro": "We have set up a chat assistant for {shop} from the text on your own website. Ask it what your customers ask: prices, opening hours, how things work.",
+    "fromBrand": "A demo from {brand}. Nothing here is on your website yet.",
+    "loading": "Loading the demo…",
+    "gone": "This link no longer works",
+    "goneText": "It may have been switched off or replaced. Ask the person who sent it for a new one.",
+    "noLink": "This page needs the whole link from the email",
+    "noLinkText": "Open the link exactly as it is in the email: the last part after # is needed.",
+    "failed": "The demo could not be loaded",
+    "chat": {
+      "label": "Chat with {bot}",
+      "botName": "Assistant",
+      "greeting": "Hi! How can I help you?",
+      "placeholder": "Write a question…",
+      "message": "Your question",
+      "send": "Send",
+      "writing": "Writing…",
+      "newConversation": "New conversation",
+      "failed": "No answer just now. Try again.",
+      "formShown": "Here the chat on your website shows a contact form: your customer leaves a name and a phone number or email, and the request reaches you by email and under Requests.",
+      "allowanceUsed": "The demo has used its answers for this month. Get in touch and we will continue.",
+      "conversationLimit": "This conversation is long enough: start a new one."
+    },
+    "how": {
+      "title": "How it works on your website",
+      "always": "It answers your customers day and night, in their language.",
+      "unknown": "When it does not know, it takes the customer’s contact details and sends them to you.",
+      "overview": "You see every question and request in {brand}, and add what it should know."
+    },
+    "read": {
+      "title": "What it read",
+      "text": "{count, plural, one {It learnt from # page of your website.} other {It learnt from # pages of your website.}} With your services and prices entered in {brand} it answers even more exactly."
+    },
+    "offer": {
+      "title": "Three months free",
+      "text": "Try it on your website for {months} months at no cost. Then from {price} a month ({plan}); you can stop at any time.",
+      "textNoPrice": "Try it on your website for {months} months at no cost; you can stop at any time.",
+      "want": "I want this",
+      "sent": "Your request is sent: we will be in touch."
+    },
+    "interest": {
+      "title": "I want this",
+      "description": "Leave your details and we will get in touch to set it up on your website.",
+      "name": "Your name",
+      "email": "Email",
+      "phone": "Phone",
+      "message": "Message",
+      "send": "Send",
+      "cancel": "Cancel",
+      "done": "Thank you! We will be in touch.",
+      "failed": "The request could not be sent"
+    }
   },
   "draftMessages": {
     "fields": {

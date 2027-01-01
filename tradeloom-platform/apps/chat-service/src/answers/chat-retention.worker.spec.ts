@@ -6,6 +6,8 @@ describe('ChatRetentionWorker.deleteOld', () => {
     $executeRaw: jest.fn().mockResolvedValue(3),
     chatUsage: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
     chatMonth: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    chatDemoInterest: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+    chatDemoLink: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
   };
   const worker = new ChatRetentionWorker(prisma as unknown as PrismaService);
 
@@ -29,5 +31,9 @@ describe('ChatRetentionWorker.deleteOld', () => {
     expect(prisma.chatMonth.deleteMany).toHaveBeenCalledWith({
       where: { month: { lt: '2025-12' } },
     });
+    // A handed-over demo's link and requests (go-to-market.md → M3b)
+    const handedOver = { where: { tenant: { demoUntil: null } } };
+    expect(prisma.chatDemoInterest.deleteMany).toHaveBeenCalledWith(handedOver);
+    expect(prisma.chatDemoLink.deleteMany).toHaveBeenCalledWith(handedOver);
   });
 });

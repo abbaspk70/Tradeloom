@@ -11,6 +11,8 @@ export const THEMED_SCREENS: readonly string[] = [
   '/verify-email',
   '/accept-invite',
   '/connect-claude',
+  // A demo's page from an emailed link (go-to-market.md → M3b)
+  '/prova',
   // The dashboard home (step 4b)
   '/dashboard',
   // The Chat screens and the pages under it: Leads (step 4c), Conversations and Unanswered

@@ -95,6 +95,16 @@ export interface EmailData {
     // Signups not approved by hand: the shop opens when its owner confirms the email
     opensOnConfirm?: boolean;
   };
+  /** To each super admin: a prospect asked for a demo shop from its link (go-to-market.md → M3b) */
+  demo_interest_alert: {
+    shopName: string;
+    name: string;
+    email: string;
+    phone: string | null;
+    message: string | null;
+    // The demo's screen in the owner area
+    demoId: string;
+  };
   /** To the person who signed up, once the shop is approved */
   signup_approved: { shopName: string; firstName: string };
   /** To the person who signed up, while the shop waits: the confirm link (docs/design/onboarding.md OB1) */
@@ -190,6 +200,7 @@ export const EMAIL_RECIPIENT: Record<SentEmailKind, 'job' | 'shop'> = {
   password_reset: 'job',
   team_invite: 'job',
   signup_review_alert: 'job',
+  demo_interest_alert: 'job',
   signup_approved: 'job',
   signup_received: 'job',
   email_confirm: 'job',

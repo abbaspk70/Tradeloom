@@ -31,6 +31,8 @@ const EVERY_PLAN = new Set([
   'TenantController',
   // Public, the chat widget on shops' websites; chat-service checks the plan (`chat`)
   'ChatWidgetController',
+  // Public, a demo's page (go-to-market.md → M3b); chat-service answers only demos
+  'DemoLinkController',
   // Public, called by the store's trade-in form through Shopify's app proxy
   'TradeInProxyController',
 ]);

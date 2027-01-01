@@ -210,6 +210,32 @@ answer test on their data (paid, with the user's agreement).
     - **Repair products' prices not used.** phonia.se sells repairs as store products ("Laga
       iPhone 15", 1 099 kr) and the bot said it had no price: the rule "a product price is never
       a repair price". With gigamex's option A in one prompt change.
+    - **Agent test of the demos, 2027-01-01** (8 questions each, asked through chat-service's
+      Try it channel on the server and graded against the live sites; 10 demos, 58 of 80 right
+      or honestly unknown): phonecare 1, gigamex 4, phonia 4, teknikpunkten 6, bikepath 6,
+      datorreparation 6, hothelp 7, lagamobil 8, cykelverket 8, teknikfix 8. What failed, most
+      often first:
+      1. *Page choice*: phonecare's 50 slots all went to category and spare-part pages (no home,
+         contact, FAQ, about or send-in page: its pages sitemap has 233 entries and those come
+         last); phonia read `/test/`, `/tack/`, footer and campaign pages but none of its
+         `/product/` repair pages, which hold every price and the shops' hours; datorreparation
+         read old model and checkout pages before its current price pages. Fix (small, no prompt
+         change): the pages a visitor asks about first (home, contact, about, FAQ, prices, shops,
+         warranty, sending in), junk left out (test, thank-you, footer parts, checkout steps).
+      2. *Repair prices sold as store products* ignored (phonia, datorreparation: the search
+         finds "iPhone 13 Skärmbyte – Soft OLED", the prompt rule drops it; phonecare's repair
+         products are not purchasable, so the search may leave them out). Prompt change.
+      3. *Follow-up questions* ("how long does it take?") searched without the subject before
+         them; bikepath's bot took back a right answer when the new search found nothing.
+         Prompt or search change.
+      4. *An empty reply* (gigamex, and bikepath's earlier "price list"): the model ended
+         without text (695 output tokens, not the limit), the question was saved and nothing
+         else; the widget shows its error text. Affects every shop. Fix (small): log the stop
+         reason and ask once more for a text answer.
+      5. *Text only in the footer* (hothelp's weekend hours) is never read: the reader drops the
+         footer on every page. Keep the home page's footer once.
+      6. Prices in product options (gigamex) and in booking apps (lagamobil, cykelverket):
+         option C above.
 
 ### Soon after
 

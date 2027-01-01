@@ -238,6 +238,11 @@ answer test on their data (paid, with the user's agreement).
          footer on every page. Keep the home page's footer once.
       6. Prices in product options (gigamex) and in booking apps (lagamobil, cykelverket):
          option C above.
+      Rerun 2027-01-01 after the page choice, the same 24 questions: phonecare 1 → 5 (contact,
+      hours, screen time, sending in now found), datorreparation 5 → 6 (opening hours), phonia
+      4 → 4; no empty reply. Every miss left is a repair price held as a store product
+      (phonecare's not-purchasable Shopify products, phonia's and datorreparation's WooCommerce
+      products) or phonia's shop hours, which are only on those product pages: item 2.
 
 ### Soon after
 

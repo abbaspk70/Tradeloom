@@ -471,6 +471,66 @@ describe('ChatReplyService', () => {
     expect(claude.create.mock.calls[0][0].tool_choice).toBeUndefined();
   });
 
+  it('asks once more, without tools, when a turn ends without text for the visitor', async () => {
+    claude.create
+      .mockResolvedValueOnce(
+        message(
+          [
+            {
+              type: 'tool_use',
+              id: 'u1',
+              name: 'search_knowledge',
+              input: { query: 'skärm' },
+            },
+          ],
+          'tool_use',
+        ),
+      )
+      // Seen live: thinking, then the turn ends with nothing for the visitor
+      .mockResolvedValueOnce(
+        message(
+          [{ type: 'thinking', thinking: 'Priset finns.', signature: 's' }],
+          'end_turn',
+        ),
+      )
+      .mockResolvedValueOnce(
+        message([{ type: 'text', text: 'Det kostar 1 000 kr.' }], 'end_turn'),
+      );
+    expect(await ask()).toMatchObject({ reply: 'Det kostar 1 000 kr.' });
+    const third = claude.create.mock.calls[2][0];
+    expect(third.tool_choice).toEqual({ type: 'none' });
+    expect(third.messages.at(-2)).toEqual({
+      role: 'assistant',
+      content: [
+        { type: 'thinking', thinking: 'Priset finns.', signature: 's' },
+      ],
+    });
+    expect(JSON.stringify(third.messages.at(-1))).toContain(
+      'Write your reply to the visitor now',
+    );
+  });
+
+  it('asks only once: a second empty turn is stored without a reply', async () => {
+    claude.create
+      .mockResolvedValueOnce(message([], 'end_turn'))
+      .mockResolvedValueOnce(message([], 'end_turn'));
+    expect(await ask()).toMatchObject({ reply: null });
+    expect(claude.create).toHaveBeenCalledTimes(2);
+    // Nothing to keep from the empty turn: the request joins the visitor's message
+    expect(claude.create.mock.calls[1][0].messages).toEqual([
+      {
+        role: 'user',
+        content: [
+          { type: 'text', text: 'Vad kostar skärmbyte?' },
+          {
+            type: 'text',
+            text: 'Your last turn had no text for the visitor. Write your reply to the visitor now, in their language.',
+          },
+        ],
+      },
+    ]);
+  });
+
   it('hands off without a reply on a refusal', async () => {
     claude.create.mockResolvedValueOnce(message([], 'refusal'));
     expect(await ask()).toMatchObject({ reply: null, handOff: true });

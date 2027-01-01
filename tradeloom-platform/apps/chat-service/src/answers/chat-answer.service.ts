@@ -158,6 +158,9 @@ export class ChatAnswerService {
     let handOffReason: string | null = null;
     let notAnswered = false;
     let servedModel = model;
+    // A turn that ended without text for the visitor is asked once more (seen on the live
+    // server: the question saved, nothing answered, the widget showing its error)
+    let askedForText = false;
     for (let round = 0; ; round++) {
       const response = await this.callModel(tenantId, {
         model,
@@ -167,8 +170,10 @@ export class ChatAnswerService {
         ],
         tools,
         output_config: { effort: CHAT_EFFORT },
-        // The last round must answer with what it has
-        ...(round >= MAX_TOOL_ROUNDS && { tool_choice: { type: 'none' } }),
+        // The last round, and the one asked for the text, must answer with what it has
+        ...((round >= MAX_TOOL_ROUNDS || askedForText) && {
+          tool_choice: { type: 'none' },
+        }),
         messages,
       });
       servedModel = response.model;
@@ -194,6 +199,20 @@ export class ChatAnswerService {
           .flatMap((block) => (block.type === 'text' ? [block.text] : []))
           .join('\n')
           .trim();
+        if (!text) {
+          this.logger.warn({
+            event: 'chat_empty_answer',
+            tenantId,
+            stopReason: response.stop_reason,
+            round,
+            askedAgain: !askedForText,
+          });
+          if (!askedForText) {
+            askedForText = true;
+            askForText(messages, response.content);
+            continue;
+          }
+        }
         return {
           text: text || null,
           handOff,
@@ -385,4 +404,32 @@ function productStore(
 // The shop's language as the instructions name it ("sv" → "Swedish")
 function languageName(code: string): string {
   return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code;
+}
+
+const ASK_FOR_TEXT =
+  'Your last turn had no text for the visitor. Write your reply to the visitor now, in their language.';
+
+/**
+ * The turn that ended without text, then a request for the reply: the turn is kept (with its
+ * thinking) when it has content, else the request joins the last message, the tool results
+ */
+function askForText(
+  messages: Anthropic.MessageParam[],
+  content: Anthropic.ContentBlock[],
+): void {
+  if (content.length > 0) {
+    messages.push({ role: 'assistant', content });
+    messages.push({ role: 'user', content: ASK_FOR_TEXT });
+    return;
+  }
+  const last = messages.at(-1);
+  if (last?.role === 'user') {
+    const blocks: Anthropic.ContentBlockParam[] =
+      typeof last.content === 'string'
+        ? [{ type: 'text', text: last.content }]
+        : [...last.content];
+    last.content = [...blocks, { type: 'text', text: ASK_FOR_TEXT }];
+    return;
+  }
+  messages.push({ role: 'user', content: ASK_FOR_TEXT });
 }

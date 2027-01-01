@@ -289,6 +289,20 @@ answer test on their data (paid, with the user's agreement).
       says from 3 990 kr). Fine to send a link now: phonecare, bikepath, datorreparation,
       teknikfix, cykelverket, hothelp; after the three misses: phonia, teknikpunkten, lagamobil;
       gigamex after option C; primemobile (not in this test) still after option C.
+      Why the three misses (looked into 2027-01-01, the searches replayed on the live facts; every
+      fact is still there): phonia and teknikpunkten are the search's ranking. A word in a fact's
+      title counts 3 however common it is, so "iPhone", in dozens of page titles, drowns the
+      word that matters: "garanti batteribyte iPhone" (the follow-up with its subject) puts the
+      warranty page 17th, past the 12 results; "send iPhone by post repair" puts the postal
+      terms 104th of 104 ("skicka iPhone post reparation" 86th). Weighting each word by how few
+      facts hold it (ln((facts + 1) / (facts with the word + 1))) puts the postal terms 1st for
+      every wording and the warranty page 11th (still 17th for "hur lång garanti batteribyte
+      iPhone"). lagamobil is the model: its FAQ with "från 3 990 kr" was 6th–9th in the results,
+      but the store search's iPhone 15 Pro Max page (prices in a booking app, none on the page)
+      made it answer "no price". **Proposed, not built**: the weighting in `KnowledgeSearch`
+      (changes every shop's search, so the answer test reruns before it goes live); lagamobil's
+      with option C, or a prompt line that a price in the shop's own facts wins over a store page
+      without one (answer test too).
 - **M3b Demo link by email** (proposed 2027-01-01; the link and page built 2027-01-01, the emails wait for the domain): the prospect tries their own bot
   from a link in an email, without a meeting or a call. Today only the operator can open a demo
   (Try it in the owner area, behind the super admin's sign-in, whose menu lists every shop), so

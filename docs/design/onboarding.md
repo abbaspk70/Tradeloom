@@ -36,7 +36,7 @@ Noted 2026-12-27, after OB1–OB3 went live:
 6. **The checklists cannot be hidden by the shop**; a fresh shop on the full Tradeloom plan sees 17 steps on two cards. Revisit (merge the cards, or a Hide button) if shops find it long.
 7. ~~**The services import never removes**~~: done 2026-12-27, see OB3 → Remove the services not in the file.
 8. **A chat-only shop that moves up to the catalog** keeps its simple list unused; the one-time move into the catalog is not built (docs/design/chatbot.md step 4a).
-9. **The setup agent (docs/design/chatbot.md L5) is repeatable** (decided 2027-01-02): Read my website again proposes only the differences for the owner to accept; a monthly check that emails the owner about differing prices comes later.
+9. **The setup agent (docs/design/chatbot.md L5) saves only where pages fall short and is repeatable** (decided 2027-01-02): the basics (hours, address, contacts) and the services pages cannot serve (prices not in the page's HTML, spread over many pages, or needed for leads and booking links); the rest stays with the web pages. Read my website again proposes only the differences for the owner to accept; a monthly check that emails the owner about differing prices comes later.
 
 ## OB3: a chat-only shop's services from a CSV file
 

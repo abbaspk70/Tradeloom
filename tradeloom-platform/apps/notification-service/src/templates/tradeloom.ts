@@ -33,6 +33,11 @@ export interface TradeloomPhrases {
   booked: (count: number, n: string) => string;
   notAnswered: (count: number, n: string, link: string) => string;
   monthUsage: (month: string, messages: string, allowance: string) => string;
+  priceListWhy: Record<
+    Exclude<EmailData['chat_price_list_problem']['reason'], 'wouldRemove'>,
+    string
+  >;
+  priceListWouldRemove: (removing: string, existing: string) => string;
   endedWhy: Record<
     EmailData['billing_access_ended']['reason'],
     (plan: string, shop: string) => string
@@ -148,6 +153,26 @@ export const chatUsageAlertValues = (
     month: monthName(data.month, locale),
     what_now: `${phrases.usageNext[data.percent]}\n\n${phrases.buyMore(billingLink(appUrl))}`,
     usage_link: `${appUrl}/chat?tab=usage`,
+  };
+};
+
+/** Why the chat's prices were not updated, and where to look */
+export const chatPriceListProblemValues = (
+  sender: Shop,
+  data: EmailData['chat_price_list_problem'],
+  appUrl: string,
+): EmailValues => {
+  const { phrases, number } = languageOf(sender);
+  return {
+    shop_name: data.shopName,
+    why:
+      data.reason === 'wouldRemove'
+        ? phrases.priceListWouldRemove(
+            number(data.removing),
+            number(data.existing),
+          )
+        : phrases.priceListWhy[data.reason],
+    knowledge_link: `${appUrl}/chat?tab=knowledge#chat-price-list`,
   };
 };
 

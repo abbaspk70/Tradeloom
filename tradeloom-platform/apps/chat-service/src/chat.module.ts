@@ -8,6 +8,7 @@ import { ChatKeyService } from './chat-key.service';
 import { ChatQuestionService } from './knowledge/chat-question.service';
 import { ChatSimpleServices } from './knowledge/chat-simple-services';
 import { ChatWebPages } from './knowledge/chat-web-pages';
+import { ChatPriceLists } from './knowledge/chat-price-lists';
 import { ChatDemoController } from './demo/chat-demo.controller';
 import { ChatDemoLinkService } from './demo/chat-demo-link.service';
 import { ChatDemoService } from './demo/chat-demo.service';
@@ -63,6 +64,7 @@ import { WidgetAccessService } from './widget/widget-access.service';
     ChatDraftService,
     ChatSimpleServices,
     ChatWebPages,
+    ChatPriceLists,
     ChatDemoService,
     ChatDemoLinkService,
     ChatPageQueue,

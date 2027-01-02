@@ -90,6 +90,23 @@ export const chatApi = {
       body: JSON.stringify(data),
     }),
 
+  // The price list from a link (chatbot.md L6): null while none is saved; a read is queued
+  getPriceList: (token: string) => fetchParsed(Contracts.ChatPriceListGetResponseSchema, '/chat/price-list', { token }),
+
+  savePriceList: (token: string, url: string | null) =>
+    fetchParsed(Contracts.ChatPriceListGetResponseSchema, '/chat/price-list', {
+      method: 'PUT',
+      token,
+      body: JSON.stringify({ url }),
+    }),
+
+  readPriceList: (token: string, applyRemovals: boolean) =>
+    fetchParsed(Contracts.ChatPriceListResponseSchema, '/chat/price-list/read', {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ applyRemovals }),
+    }),
+
   deleteSimpleService: (token: string, id: string) =>
     fetchParsed(Contracts.SuccessResponseSchema, `/chat/services/${id}`, { method: 'DELETE', token }),
 

@@ -56,6 +56,7 @@ export const TRADELOOM_EMAIL_KINDS = [
   'email_confirm',
   'chat_usage_alert',
   'chat_weekly_summary',
+  'chat_price_list_problem',
   'billing_trial_ending',
   'billing_payment_failed',
   'billing_access_ended',

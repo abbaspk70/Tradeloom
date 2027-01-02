@@ -2,6 +2,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
   ChatKnowledgeRebuildResponseSchema,
+  ChatPriceListGetResponseSchema,
+  ChatPriceListResponseSchema,
+  type ChatPriceListResponse,
   ChatKnowledgeSourceValues,
   ChatKnowledgeSummaryResponseSchema,
   ChatQuestionListResponseSchema,
@@ -130,7 +133,23 @@ const WEB_PAGE = (id: string, url: string, fields: Partial<ChatWebPageResponse> 
  * also noted in `saved` with its route. A page added waits to be read until it has been asked
  * for twice.
  */
+const PRICE_LIST = (url: string): ChatPriceListResponse => ({
+  url,
+  status: 'waiting',
+  problem: null,
+  created: 0,
+  updated: 0,
+  unchanged: 0,
+  removed: 0,
+  readAt: null,
+  appliedAt: null,
+  updatedAt: '2027-01-02T09:00:00.000Z',
+});
+
 function knowledgeRoutes(saved: unknown[]) {
+  let priceList: ChatPriceListResponse | null = null;
+  let priceListReads = 0;
+  let applyAsked = false;
   let questions = [QUESTION('question-1', 'Behöver jag boka tid?', 'Nej, kom in när du vill.')];
   let services = [SERVICE('service-1', 'Skärmbyte', { category: 'Mobil', price: 1890, priceIsFrom: true, duration: '1 h' }), SERVICE('service-2', 'Felsökning')];
   let pages = [WEB_PAGE('page-1', 'https://mobilfixarna.example/frakt', { title: 'Frakt' })];
@@ -155,6 +174,31 @@ function knowledgeRoutes(saved: unknown[]) {
       routes[`PUT /chat/questions/${made.id}`] = questionChange(made.id);
       routes[`DELETE /chat/questions/${made.id}`] = questionRemove(made.id);
       return { body: ChatQuestionResponseSchema.parse(made) };
+    },
+    // The price list from a link: a saved address is read after two more looks, first held
+    // (it would remove most services), then applied when asked
+    'GET /chat/price-list': () => {
+      priceListReads += 1;
+      if (priceList?.status === 'waiting' && priceListReads > 2) {
+        priceList = applyAsked
+          ? { ...priceList, status: 'read', problem: null, created: 3, updated: 1, removed: 18, unchanged: 0, readAt: '2027-01-02T04:00:00.000Z', appliedAt: '2027-01-02T04:00:00.000Z' }
+          : { ...priceList, status: 'held', problem: { kind: 'wouldRemove', removing: 18, existing: 20 }, readAt: '2027-01-02T04:00:00.000Z' };
+      }
+      return { body: ChatPriceListGetResponseSchema.parse(priceList) };
+    },
+    'PUT /chat/price-list': (body) => {
+      saved.push({ priceList: body });
+      const { url } = body as { url: string | null };
+      priceList = url ? PRICE_LIST(url) : null;
+      priceListReads = 0;
+      return { body: ChatPriceListGetResponseSchema.parse(priceList) };
+    },
+    'POST /chat/price-list/read': (body) => {
+      saved.push({ priceListRead: body });
+      applyAsked = (body as { applyRemovals: boolean }).applyRemovals;
+      priceList = priceList && { ...priceList, status: 'waiting' };
+      priceListReads = 0;
+      return { body: ChatPriceListResponseSchema.parse(priceList) };
     },
     'GET /chat/services': () => ({ body: ChatSimpleServiceListResponseSchema.parse(services) }),
     'POST /chat/services': (body) => {
@@ -532,6 +576,26 @@ test('a file with errors imports nothing and names each row', async ({ page }) =
   await expect(dialog.getByRole('alert')).toContainText('Inget importerades');
   await expect(dialog.getByRole('alert')).toContainText('Rad 2: priset ”cirka 500”');
   expect(api.saved).toEqual([]);
+});
+
+test('a price list link is saved and read, and a read that would remove most services waits for the shop', async ({ page }) => {
+  const api = chatApi();
+  const { problems } = await open(page, '/chat?tab=knowledge', { routes: api.routes });
+  const card = page.locator('#chat-price-list');
+  const address = 'https://docs.google.com/spreadsheets/d/e/2PACX-abc/pub?output=csv';
+  await card.getByLabel('Adress till CSV-filen').fill(address);
+  await card.getByRole('button', { name: 'Spara och läs' }).click();
+  expect(api.saved).toEqual([{ priceList: { url: address } }]);
+  await expect(card.getByText('Läser filen…')).toBeVisible();
+  // Read again every few seconds while it waits
+  await expect(card).toContainText('Filen skulle ta bort 18 av dina 20 tjänster.', { timeout: 10_000 });
+  await expect(card).toContainText('Väntar på dig');
+
+  await card.getByRole('button', { name: 'Lägg in och ta bort' }).click();
+  expect(api.saved.at(-1)).toEqual({ priceListRead: { applyRemovals: true } });
+  await expect(card).toContainText('3 tillagda, 1 ändrade, 18 borttagna, 0 oförändrade.', { timeout: 10_000 });
+  await expect(card).toContainText('Uppdaterad');
+  expect(problems).toEqual([]);
 });
 
 test('web pages are added by address, waited for until read, and unticked', async ({ page }) => {

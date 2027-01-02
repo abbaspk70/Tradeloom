@@ -60,6 +60,8 @@ export const ChatKnowledgeSourceValues = ['service', 'location', 'business', 'tr
 
 export const ChatProductPlatformValues = ['shopify', 'woocommerce'] as const;
 
+export const ChatPriceListStatusValues = ['waiting', 'read', 'failed', 'held'] as const;
+
 export const ChatWebPageStatusValues = ['waiting', 'read', 'failed'] as const;
 
 export const ChatDraftActionValues = ['createQuestion', 'updateQuestion', 'deleteQuestion', 'createService', 'updateService', 'deleteService', 'addWebPage', 'updateWebPage', 'deleteWebPage'] as const;
@@ -943,6 +945,24 @@ export const ChatSimpleServiceRecordSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 export type ChatSimpleServiceRecord = z.infer<typeof ChatSimpleServiceRecordSchema>;
+
+export const ChatPriceListRecordSchema = z.object({
+  tenantId: z.string(),
+  url: z.string(),
+  status: z.enum(ChatPriceListStatusValues),
+  problem: z.json().nullable(),
+  created: z.number().int(),
+  updated: z.number().int(),
+  unchanged: z.number().int(),
+  removed: z.number().int(),
+  failures: z.number().int(),
+  alerted: z.boolean(),
+  readAt: z.iso.datetime().nullable(),
+  appliedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type ChatPriceListRecord = z.infer<typeof ChatPriceListRecordSchema>;
 
 export const ChatWebPageRecordSchema = z.object({
   id: z.string(),

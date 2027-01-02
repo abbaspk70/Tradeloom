@@ -109,6 +109,7 @@ model Tenant {
   chatKeys              ChatKey[]
   chatQuestions         ChatQuestion[]
   chatSimpleServices    ChatSimpleService[]
+  chatPriceList         ChatPriceList?
   chatChangeSets        ChatChangeSet[]
   chatDrafts            ChatDraft[]
   chatWebPages          ChatWebPage[]
@@ -1852,6 +1853,43 @@ model ChatSimpleService {
 enum ChatProductPlatform {
   shopify
   woocommerce
+}
+
+enum ChatPriceListStatus {
+  // Saved or asked to read again: read within a minute
+  waiting
+  // The last read was applied (or found the list the same)
+  read
+  // The last read failed: the list is kept as it was
+  failed
+  // The file would remove most of the services: nothing changed until the shop applies it
+  held
+}
+
+/// A chat-only shop's price list read from a link (docs/design/chatbot.md L6): a CSV file in the
+/// import's columns, read every night and applied as Import CSV with "the file becomes the
+/// list". The address is https, on the shop's website addresses or a Google Sheet published as CSV
+model ChatPriceList {
+  tenantId  String              @id
+  tenant    Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  url       String
+  status    ChatPriceListStatus @default(waiting)
+  // Why the last read failed or was held (ChatPriceListProblemSchema): a read error in words
+  // for the shop, the file's problems, an import error's code, or the services it would remove
+  problem   Json?
+  // The last applied read's counts
+  created   Int                 @default(0)
+  updated   Int                 @default(0)
+  unchanged Int                 @default(0)
+  removed   Int                 @default(0)
+  // Failed reads in a row, and whether the admins were emailed about them (once per run of failures)
+  failures  Int                 @default(0)
+  alerted   Boolean             @default(false)
+  // The last read, applied or not, and the last applied one
+  readAt    DateTime?
+  appliedAt DateTime?
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
 }
 
 enum ChatWebPageStatus {

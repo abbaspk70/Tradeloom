@@ -145,6 +145,18 @@ export interface EmailData {
     messages: number;
     allowance: number;
   };
+  /**
+   * To each admin: the chat's price list from a link failed to read or is held, so the chat
+   * keeps its last list (docs/design/chatbot.md L6); once per run of failed reads
+   */
+  chat_price_list_problem: {
+    shopName: string;
+    // ChatPriceListProblem's kind
+    reason: 'read' | 'file' | 'import' | 'wouldRemove';
+    // A held read: the services it would remove, of those the chat has
+    removing: number;
+    existing: number;
+  };
   /** To each admin, 3 days before a trial without a plan ends (docs/design/billing.md § 5) */
   billing_trial_ending: { shopName: string; planName: string; endsAt: string };
   /** To each admin: a payment failed; the plan stays for `graceDays` */
@@ -207,6 +219,7 @@ export const EMAIL_RECIPIENT: Record<SentEmailKind, 'job' | 'shop'> = {
   // Each of the shop's admins (chat-service decides)
   chat_usage_alert: 'job',
   chat_weekly_summary: 'job',
+  chat_price_list_problem: 'job',
   // Each of the shop's admins (billing-service decides)
   billing_trial_ending: 'job',
   billing_payment_failed: 'job',

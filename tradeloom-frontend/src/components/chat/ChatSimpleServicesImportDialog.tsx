@@ -55,22 +55,10 @@ export function ChatSimpleServicesImportDialog({ open, onOpenChange, importer }:
   );
 }
 
-function ImportSteps({ importer, onDone }: { importer: ServicesImporter; onDone: () => void }) {
-  const t = useTranslations('chat.simpleServices');
+/** A problem in a services file in the reader's language (also the price list's, ChatPriceListCard) */
+export function useCsvProblemText(): (found: SimpleServiceCsvProblem) => string {
   const ti = useTranslations('chat.simpleServices.import');
-  const tc = useTranslations('common');
-  const fileId = useId();
-  const fileInput = useRef<HTMLInputElement>(null);
-  const [step, setStep] = useState<Step>({ kind: 'choose' });
-  // The file becomes the list: services it does not name are removed (off by default)
-  const [removeMissing, setRemoveMissing] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  const busy = importer.isPending;
-
-  const failed = (err: unknown) => setStep({ kind: 'errors', errors: [err instanceof Error ? err.message : ti('readFailed')] });
-
-  // A problem in the file in the reader's language
-  const problemText = (found: SimpleServiceCsvProblem): string => {
+  return (found) => {
     switch (found.problem) {
       case 'noServiceColumn':
       case 'noServices':
@@ -85,6 +73,23 @@ function ImportSteps({ importer, onDone }: { importer: ServicesImporter; onDone:
         return ti('problems.invalid', { row: found.row, column: found.column, message: contractText(found.message) });
     }
   };
+}
+
+function ImportSteps({ importer, onDone }: { importer: ServicesImporter; onDone: () => void }) {
+  const t = useTranslations('chat.simpleServices');
+  const ti = useTranslations('chat.simpleServices.import');
+  const tc = useTranslations('common');
+  const fileId = useId();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [step, setStep] = useState<Step>({ kind: 'choose' });
+  // The file becomes the list: services it does not name are removed (off by default)
+  const [removeMissing, setRemoveMissing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const busy = importer.isPending;
+
+  const failed = (err: unknown) => setStep({ kind: 'errors', errors: [err instanceof Error ? err.message : ti('readFailed')] });
+
+  const problemText = useCsvProblemText();
 
   // The server's dry run: what the file would add, change and (when asked) remove
   const preview = (rows: SaveChatSimpleServiceData[], remove: boolean) =>

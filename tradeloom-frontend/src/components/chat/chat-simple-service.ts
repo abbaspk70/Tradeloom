@@ -1,4 +1,4 @@
-import { SaveChatSimpleServiceSchema } from '@tradeloom/contracts';
+import { SaveChatSimpleServiceSchema, parseSimplePrice } from '@tradeloom/contracts';
 import { z } from 'zod';
 import { addContractIssues } from '@/lib/form-contract';
 import type { ChatSimpleService, SaveChatSimpleServiceData } from '@/types';
@@ -40,17 +40,8 @@ export const toSimpleServiceForm = (service: ChatSimpleService): SimpleServiceFo
   bookingLink: service.bookingLink ?? '',
 });
 
-/**
- * A typed price as a number: spaces and a currency word are ignored, a comma is the decimal
- * mark ("1 990 kr", "499,50"); empty is no price (given after a look at the job); anything
- * else is undefined, so the form can say so.
- */
-export function parsePrice(text: string): number | null | undefined {
-  const cleaned = text.replace(/\s|kr|sek|:-/gi, '').replace(',', '.');
-  if (cleaned === '') return null;
-  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return undefined;
-  return Number(cleaned);
-}
+/** A typed price as a number (shared with the CSV reading, @tradeloom/contracts) */
+export const parsePrice = parseSimplePrice;
 
 /** What is wrong with a form's prices: the messages chat.simpleServices.errors.<key> */
 export type SimplePriceError = 'priceUnreadable' | 'rangeInvalid';

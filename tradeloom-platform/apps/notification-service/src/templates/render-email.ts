@@ -40,6 +40,7 @@ import {
   emailConfirmValues,
   chatUsageAlertValues,
   chatWeeklySummaryValues,
+  chatPriceListProblemValues,
   signupReviewAlertValues,
   demoInterestAlertValues,
   teamInviteValues,
@@ -178,6 +179,8 @@ const placeholderValues = (
       return chatUsageAlertValues(shop, content.data, appUrl);
     case 'chat_weekly_summary':
       return chatWeeklySummaryValues(shop, content.data, appUrl);
+    case 'chat_price_list_problem':
+      return chatPriceListProblemValues(shop, content.data, appUrl);
     case 'billing_trial_ending':
       return billingTrialEndingValues(shop, content.data, appUrl);
     case 'billing_payment_failed':

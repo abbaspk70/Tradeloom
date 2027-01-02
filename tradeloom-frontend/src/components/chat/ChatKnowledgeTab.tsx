@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { toast } from '@/components/ui/toast';
 import { LoadFailed } from '@/components/ui/load-failed';
+import { ChatPriceListCard } from './ChatPriceListCard';
 import { ChatQuestionsCard } from './ChatQuestionsCard';
 import { ChatSharedFaqCard } from './ChatSharedFaqCard';
 import { ChatSimpleServicesCard } from './ChatSimpleServicesCard';
@@ -49,6 +50,7 @@ export function ChatKnowledgeTab() {
   return (
     <div className="flex flex-col gap-6">
       <KnowledgeSummary features={features} />
+      {!hasCatalog && <ChatPriceListCard />}
       {!hasCatalog && <ChatSimpleServicesCard />}
       <ChatQuestionsCard />
       <ChatSharedFaqCard features={features} />

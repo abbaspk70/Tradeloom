@@ -6,6 +6,7 @@ import type {
   ChatLookData,
   ChatSettings,
   ChatTryMessageData,
+  ChatPriceList,
   ChatWebPage,
   ImportChatSimpleServicesData,
   SaveChatQuestionData,
@@ -138,6 +139,41 @@ export function useImportSimpleServices() {
     onSuccess: (_, data) => {
       if (!data.dryRun) void queryClient.invalidateQueries({ queryKey: tenantKey(tenantId, CHAT), predicate: (query) => query.queryKey[3] !== 'settings' });
     },
+  });
+}
+
+/**
+ * The price list from a link (chatbot.md L6), read again every few seconds while a read
+ * waits; when it is done, the services and the counts of what the bot knows read again too
+ */
+export function useChatPriceList() {
+  const { tenantId, withToken } = useTenantApi();
+  const queryClient = useQueryClient();
+  const queryKey = tenantKey(tenantId, CHAT, 'priceList');
+  return useQuery({
+    queryKey,
+    queryFn: withToken<ChatPriceList | null>(async (token) => {
+      const before = queryClient.getQueryData<ChatPriceList | null>(queryKey);
+      const list = await chatApi.getPriceList(token);
+      if (before?.status === 'waiting' && list?.status !== 'waiting') {
+        void queryClient.invalidateQueries({ queryKey: tenantKey(tenantId, CHAT, 'simpleServices') });
+        void queryClient.invalidateQueries({ queryKey: tenantKey(tenantId, CHAT, 'knowledge') });
+      }
+      return list;
+    }),
+    refetchInterval: (query) => (query.state.data?.status === 'waiting' ? WEB_PAGES_POLL_MS : false),
+    enabled: !!tenantId,
+  });
+}
+
+/** Saves the address (null stops reading) or asks for a read; the answer is the list's new state */
+export function useChangePriceList() {
+  const { tenantId, withToken } = useTenantApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (change: { action: 'save'; url: string | null } | { action: 'read'; applyRemovals: boolean }) =>
+      withToken((token) => (change.action === 'save' ? chatApi.savePriceList(token, change.url) : chatApi.readPriceList(token, change.applyRemovals)))(),
+    onSuccess: (list) => queryClient.setQueryData(tenantKey(tenantId, CHAT, 'priceList'), list),
   });
 }
 

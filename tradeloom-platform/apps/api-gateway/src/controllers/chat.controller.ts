@@ -19,6 +19,8 @@ import {
   SaveChatQuestionSchema,
   SaveChatSimpleServiceSchema,
   ImportChatSimpleServicesSchema,
+  SaveChatPriceListSchema,
+  ReadChatPriceListSchema,
   SaveChatSettingsSchema,
   ChatLookSchema,
   AddChatWebPagesSchema,
@@ -33,6 +35,8 @@ import type {
   SaveChatQuestionDto,
   SaveChatSimpleServiceDto,
   ImportChatSimpleServicesDto,
+  SaveChatPriceListDto,
+  ReadChatPriceListDto,
   SaveChatSettingsDto,
   ChatLookDto,
   AddChatWebPagesDto,
@@ -209,6 +213,38 @@ export class ChatController {
       MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_DELETE,
       { tenantId: user.tenantId, id },
     );
+  }
+
+  // The price list from a link (chatbot.md L6): a CSV file read every night as the list of services
+  @Get('price-list')
+  async getPriceList(@CurrentUser() user: AuthenticatedUser) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_PRICE_LIST_GET, {
+      tenantId: user.tenantId,
+    });
+  }
+
+  @Put('price-list')
+  async savePriceList(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodBody(SaveChatPriceListSchema) dto: SaveChatPriceListDto,
+  ) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_PRICE_LIST_SAVE, {
+      tenantId: user.tenantId,
+      dto,
+    });
+  }
+
+  // Queues a read (applyRemovals: a held one applied); the screen follows its status
+  @Post('price-list/read')
+  @HttpCode(HttpStatus.OK)
+  async readPriceList(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodBody(ReadChatPriceListSchema) dto: ReadChatPriceListDto,
+  ) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_PRICE_LIST_READ, {
+      tenantId: user.tenantId,
+      dto,
+    });
   }
 
   // Pages of the shop's own website the bot reads (on its website addresses only); the

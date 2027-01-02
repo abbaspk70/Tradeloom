@@ -47,6 +47,8 @@ import type {
   SaveChatQuestionDto,
   SaveChatSimpleServiceDto,
   ImportChatSimpleServicesDto,
+  SaveChatPriceListDto,
+  ReadChatPriceListDto,
   AddChatWebPagesDto,
   AddChatSitemapDto,
   UpdateChatWebPageDto,
@@ -1350,6 +1352,15 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_DELETE]: {
     tenantId: string;
     id: string;
+  };
+  [MESSAGE_PATTERNS.CHAT_PRICE_LIST_GET]: { tenantId: string };
+  [MESSAGE_PATTERNS.CHAT_PRICE_LIST_SAVE]: {
+    tenantId: string;
+    dto: SaveChatPriceListDto;
+  };
+  [MESSAGE_PATTERNS.CHAT_PRICE_LIST_READ]: {
+    tenantId: string;
+    dto: ReadChatPriceListDto;
   };
   [MESSAGE_PATTERNS.CHAT_WEB_PAGE_LIST]: { tenantId: string };
   [MESSAGE_PATTERNS.CHAT_WEB_PAGE_ADD]: {

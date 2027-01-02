@@ -4,6 +4,7 @@ import {
   isPublicAddress,
   PageReadError,
   statusError,
+  fitsAccept,
 } from './page-fetch';
 
 describe('isPublicAddress', () => {
@@ -102,5 +103,20 @@ describe('statusError', () => {
       'The website answered 403',
     );
     expect(statusError(503, {}).passing).toBe(true);
+  });
+});
+
+describe('fitsAccept', () => {
+  it('takes what servers send a CSV file as, never a web page', () => {
+    for (const kind of [
+      'text/csv',
+      'text/plain',
+      'application/octet-stream',
+      '',
+    ]) {
+      expect(fitsAccept('csv', kind)).toBe(true);
+    }
+    expect(fitsAccept('csv', 'text/html')).toBe(false);
+    expect(fitsAccept('html', 'text/csv')).toBe(false);
   });
 });

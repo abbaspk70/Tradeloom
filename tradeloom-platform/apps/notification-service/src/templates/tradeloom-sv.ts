@@ -96,6 +96,14 @@ Se förfrågningarna: {leads_link}
 
 Du får det här mejlet varje måndag när chatten har haft besökare. Vill du inte ha det stänger du av Veckosammanfattning under Chatt → Inställningar: {settings_link}`,
     },
+    chat_price_list_problem: {
+      subject: '{shop_name}: chattens prislista uppdaterades inte',
+      body: `{why}
+
+Till dess svarar chatten med de priser den hade. Se vad som hände och läs listan igen under Chatt → Kunskap: {knowledge_link}
+
+Du får det här mejlet en gång; chatten försöker igen varje natt.`,
+    },
     billing_trial_ending: {
       subject: `{shop_name}: din provperiod i ${BRAND_NAME} slutar {ends_on}`,
       body: `Din provperiod av {plan_name} för {shop_name} slutar {ends_on}.
@@ -159,6 +167,14 @@ Vill du byta paket eller avsluta innan dess gör du det under Abonnemang: {billi
       `${n} ${count === 1 ? 'fråga' : 'frågor'} hade inget svar i dina uppgifter. Lägg till svaren så att chatten vet nästa gång: ${link}`,
     monthUsage: (month, messages, allowance) =>
       `Hittills i ${month}: ${messages} av ${allowance} meddelanden.`,
+    priceListWhy: {
+      read: 'Chatten kunde inte läsa din prislista från länken, så priserna har inte uppdaterats.',
+      file: 'Din prislista har rader som chatten inte kan läsa (ett pris som inte är ett tal, en adress utan https), så ingenting av den har lagts in.',
+      import:
+        'Din prislista kunde inte läggas in (fler tjänster än ditt paket ger, eller samma tjänst två gånger), så ingenting av den har lagts in.',
+    },
+    priceListWouldRemove: (removing, existing) =>
+      `Din prislista skulle ta bort ${removing} av chattens ${existing} tjänster. Det ser ut som en trasig fil, så ingenting har ändrats. Om tjänsterna verkligen är borta lägger du in listan under Chatt → Kunskap.`,
     endedWhy: {
       trial: (plan, shop) =>
         `Provperioden av ${plan} för ${shop} har slutat utan att något paket valdes.`,

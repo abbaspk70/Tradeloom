@@ -6,6 +6,7 @@ import { ChatKeyService } from './chat-key.service';
 import { ChatQuestionService } from './knowledge/chat-question.service';
 import { ChatSimpleServices } from './knowledge/chat-simple-services';
 import { ChatWebPages } from './knowledge/chat-web-pages';
+import { ChatPriceLists } from './knowledge/chat-price-lists';
 import { ChatSettingsService } from './chat-settings.service';
 import { ChatIndexService } from './knowledge/chat-index.service';
 import { ChatIndexWorker } from './knowledge/chat-index.worker';
@@ -31,6 +32,7 @@ export class ChatController {
     private readonly questions: ChatQuestionService,
     private readonly simpleServices: ChatSimpleServices,
     private readonly webPages: ChatWebPages,
+    private readonly priceLists: ChatPriceLists,
     private readonly conversations: ChatConversationService,
     private readonly statistics: ChatStatisticsService,
     private readonly feedback: ChatFeedbackService,
@@ -171,6 +173,31 @@ export class ChatController {
     data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_DELETE>,
   ) {
     return this.simpleServices.delete(data.tenantId, data.id);
+  }
+
+  // The shop's price list from a link (docs/design/chatbot.md L6)
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_PRICE_LIST_GET)
+  getPriceList(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_PRICE_LIST_GET>,
+  ) {
+    return this.priceLists.get(data.tenantId);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_PRICE_LIST_SAVE)
+  savePriceList(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_PRICE_LIST_SAVE>,
+  ) {
+    return this.priceLists.save(data.tenantId, data.dto);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_PRICE_LIST_READ)
+  readPriceList(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_PRICE_LIST_READ>,
+  ) {
+    return this.priceLists.readNow(data.tenantId, data.dto);
   }
 
   // Pages of the shop's own website

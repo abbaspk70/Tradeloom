@@ -94,6 +94,14 @@ See the leads: {leads_link}
 
 You get this email every Monday when your chat had visitors. To stop it, turn off Weekly summary under Chat → Settings: {settings_link}`,
     },
+    chat_price_list_problem: {
+      subject: "{shop_name}: the chat's price list was not updated",
+      body: `{why}
+
+Until then the chat answers with the prices it had. See what happened and read the list again under Chat → Knowledge: {knowledge_link}
+
+You get this email once; the chat tries again every night.`,
+    },
     billing_trial_ending: {
       subject: `{shop_name}: your ${BRAND_NAME} trial ends on {ends_on}`,
       body: `Your trial of {plan_name} for {shop_name} ends on {ends_on}.
@@ -157,6 +165,14 @@ To change plan or cancel before then, go to Billing: {billing_link}`,
       `${n} ${count === 1 ? 'question' : 'questions'} had no answer in your information. Add the answers so the chat knows next time: ${link}`,
     monthUsage: (month, messages, allowance) =>
       `${month} so far: ${messages} of ${allowance} messages.`,
+    priceListWhy: {
+      read: 'The chat could not read your price list from its link, so its prices were not updated.',
+      file: 'Your price list has rows the chat cannot read (a price that is not a number, an address without https), so none of it was applied.',
+      import:
+        'Your price list could not be applied (more services than your plan includes, or the same service twice), so none of it was applied.',
+    },
+    priceListWouldRemove: (removing, existing) =>
+      `Your price list would remove ${removing} of the chat's ${existing} services. That looks like a broken file, so nothing was changed. If the services really are gone, apply it under Chat → Knowledge.`,
     endedWhy: {
       trial: (plan, shop) =>
         `The trial of ${plan} for ${shop} has ended without a plan being chosen.`,

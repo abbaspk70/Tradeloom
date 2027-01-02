@@ -112,13 +112,33 @@ export const SITEMAP_LIMITS: ReadLimits = {
   timeoutMs: SITEMAP_TIMEOUT_MS,
   maxBytes: MAX_PAGE_BYTES,
 };
+/**
+ * A price list from a link (docs/design/chatbot.md L6): up to the plan ceiling's 5,000 rows, a
+ * file a booking app or Google Sheets makes on request
+ */
+export const PRICE_LIST_LIMITS: ReadLimits = {
+  timeoutMs: SITEMAP_TIMEOUT_MS,
+  maxBytes: 5 * 1024 * 1024,
+};
 
-type Accept = 'html' | 'xml' | 'json';
+type Accept = 'html' | 'xml' | 'json' | 'csv';
 const ACCEPT_HEADERS: Record<Accept, string> = {
   html: 'text/html,application/xhtml+xml',
   xml: 'application/xml,text/xml',
   json: 'application/json',
+  csv: 'text/csv,text/plain;q=0.9,*/*;q=0.5',
 };
+
+// What servers send a CSV file as (a script's download often has no CSV type of its own)
+const CSV_TYPES = new Set([
+  'text/csv',
+  'application/csv',
+  'text/comma-separated-values',
+  'text/plain',
+  'application/octet-stream',
+  'application/vnd.ms-excel',
+  '',
+]);
 
 /**
  * Reads an address: `allowed` says whether an origin is one of the shop's website
@@ -149,26 +169,37 @@ export async function fetchPage(
     }
     const contentType = String(response.headers['content-type'] ?? '');
     const kind = contentType.split(';')[0].trim().toLowerCase();
-    const fits =
-      accept === 'html'
-        ? kind === 'text/html' || kind === 'application/xhtml+xml'
-        : accept === 'json'
-          ? kind === 'application/json' || kind.endsWith('+json')
-          : kind.endsWith('/xml') || kind === 'text/plain' || kind === '';
-    if (!fits) {
+    if (!fitsAccept(accept, kind)) {
       response.resume();
-      throw new PageReadError(
-        accept === 'html'
-          ? `Not a web page (${kind || 'no content type'})`
-          : accept === 'json'
-            ? `Not a search answer (${kind || 'no content type'})`
-            : `Not a sitemap (${kind})`,
-      );
+      throw new PageReadError(NOT_FITTING[accept](kind));
     }
     const body = await readBody(response, contentType, limits);
     return { url: current.toString(), contentType: kind, body };
   }
 }
+
+export function fitsAccept(accept: Accept, kind: string): boolean {
+  switch (accept) {
+    case 'html':
+      return kind === 'text/html' || kind === 'application/xhtml+xml';
+    case 'json':
+      return kind === 'application/json' || kind.endsWith('+json');
+    case 'xml':
+      return kind.endsWith('/xml') || kind === 'text/plain' || kind === '';
+    case 'csv':
+      return CSV_TYPES.has(kind);
+  }
+}
+
+const NOT_FITTING: Record<Accept, (kind: string) => string> = {
+  html: (kind) => `Not a web page (${kind || 'no content type'})`,
+  json: (kind) => `Not a search answer (${kind || 'no content type'})`,
+  xml: (kind) => `Not a sitemap (${kind})`,
+  csv: (kind) =>
+    kind === 'text/html'
+      ? 'The address gives a web page, not a CSV file'
+      : `Not a CSV file (${kind})`,
+};
 
 /**
  * A read answered with another status than 200. A firewall that refuses servers (Cloudflare

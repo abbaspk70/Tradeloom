@@ -118,6 +118,11 @@ export const API_ERRORS = {
   chatServiceTwiceInFile: '“{name}” is in the file more than once',
   chatServiceLimitImport:
     'At most {max} services: you have {existing} and the file adds {adding}',
+  priceListNotAllowed:
+    '{origin} is not one of your website addresses (Chat → Settings) and not a Google Sheet',
+  priceListSheetNotPublished:
+    'Publish the sheet as CSV first: in Google Sheets, File → Share → Publish to web, choose CSV, and use the address it gives',
+  priceListNotFound: 'No price list link is saved',
   sitemapEmpty: 'The sitemap lists no pages',
   sitemapUnreadable: 'The sitemap: {error}',
   webPageNotFound: 'Page not found',

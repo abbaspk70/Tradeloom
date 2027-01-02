@@ -828,3 +828,44 @@ describe('the chat’s weekly summary (Tradeloom’s own)', () => {
     );
   });
 });
+
+describe('the chat’s price list problem (Tradeloom’s own)', () => {
+  const problem = (data: Partial<EmailData['chat_price_list_problem']> = {}) =>
+    renderEmail(
+      {
+        kind: 'chat_price_list_problem',
+        data: {
+          shopName: 'Fix Shop',
+          reason: 'read',
+          removing: 0,
+          existing: 0,
+          ...data,
+        },
+      },
+      TRADELOOM_TEXTS.chat_price_list_problem,
+      TRADELOOM_SENDER,
+      'https://app.example',
+    );
+
+  it('says why the prices were not updated and links to the list', () => {
+    const email = problem();
+    expect(email.subject).toBe(
+      "Fix Shop: the chat's price list was not updated",
+    );
+    expect(email.text).toContain('could not read your price list');
+    expect(email.text).toContain(
+      'https://app.example/chat?tab=knowledge#chat-price-list',
+    );
+  });
+
+  it('names the services a held list would remove', () => {
+    const email = problem({
+      reason: 'wouldRemove',
+      removing: 1200,
+      existing: 1237,
+    });
+    expect(email.text).toContain(
+      "would remove 1,200 of the chat's 1,237 services",
+    );
+  });
+});

@@ -189,11 +189,14 @@ answer test on their data (paid, with the user's agreement).
       the live site (the booking app, the product options): never read by code. Imported 2027-01-02 from the
       live sites' own data (copied once, not read by Tradeloom): gigamex, 141 repair products,
       one service per model with every option's price in its description (from the lowest
-      repair price); lagamobil, 193 of its booking app's 1 289 models (every iPhone, the
-      newest 100 Samsung phones, the Pixels, the newest 20 iPads; at most 200 services), one
-      service per model with its repairs and the screen's qualities, at the prices shown that
-      day (its Christmas sale: 50 % on iPhone screens and batteries). The other models are
-      answered from the pages. primemobile dropped (its demo to be deleted).
+      repair price); lagamobil, 193 of its booking app's 1 289 models at first (the 200
+      services limit), then all 1 237 with prices the same day once the demo plan gave 2 000
+      (billing.md § 3; the 50 without prices, MacBooks and laptops, left out; new brands named
+      with the brand first, "Laga OnePlus 13R"; imported in 4 s), one service per model with
+      its repairs and the screen's qualities, at the prices shown that day (its Christmas
+      sale: 50 % on iPhone screens and batteries). Checked with 6 questions (iPhone 15 Pro Max
+      screen and its qualities, Galaxy S24 battery, Galaxy A12 screen, OnePlus 13R screen,
+      Redmi Note 14 charging port): all 6 right. primemobile dropped (its demo to be deleted).
     - **Guides crowd out repair pages.** lagamobil.se's 50 slots: the brand repair-price pages,
       FAQ, price guarantee and contact are in, but about 30 go to troubleshooting guides
       (`/guider/…`, `/blogg/`), sorted with the repair pages by address depth, so model pages

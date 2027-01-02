@@ -27,7 +27,7 @@ import { ChatSimpleServicesImportDialog } from './ChatSimpleServicesImportDialog
 import { ConfirmRemove } from '@/components/ui/confirm-remove';
 import { EMPTY_SIMPLE_SERVICE, byCategory, simplePrice, simpleServiceData, simpleServiceFormSchema, toSimpleServiceForm, type SimpleServiceForm } from './chat-simple-service';
 import { simpleServiceCsv } from './simple-service-csv';
-import { useDeleteSimpleService, useSaveSimpleService, useSimpleServices } from './use-chat';
+import { useDeleteSimpleService, useImportSimpleServices, useSaveSimpleService, useSimpleServices } from './use-chat';
 
 type Editing = { id: string | null; form: SimpleServiceForm };
 
@@ -42,6 +42,7 @@ export function ChatSimpleServicesCard() {
   const { withToken } = useTenantApi();
   const [editing, setEditing] = useState<Editing | null>(null);
   const [importing, setImporting] = useState(false);
+  const importer = useImportSimpleServices();
   const list = services.data;
 
   // The file the import reads; prices with a decimal comma where the separator is ';' (Swedish Excel)
@@ -98,7 +99,7 @@ export function ChatSimpleServicesCard() {
           {editing && <ServiceDialog editing={editing} categories={categoriesOf(list ?? [])} onDone={() => setEditing(null)} />}
         </DialogContent>
       </Dialog>
-      <ChatSimpleServicesImportDialog open={importing} onOpenChange={setImporting} />
+      <ChatSimpleServicesImportDialog open={importing} onOpenChange={setImporting} importer={importer} />
     </Card>
   );
 }

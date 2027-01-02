@@ -38,6 +38,22 @@ export class ChatDemoController {
     });
   }
 
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_DEMO_SERVICES)
+  services(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_DEMO_SERVICES>,
+  ) {
+    return this.demos.services(data.tenantId);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_DEMO_SERVICE_IMPORT)
+  importServices(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_DEMO_SERVICE_IMPORT>,
+  ) {
+    return this.demos.importServices(data.tenantId, data.dto);
+  }
+
   @MessagePattern(MESSAGE_PATTERNS.CHAT_DEMO_LINK_MAKE)
   makeLink(
     @Payload()

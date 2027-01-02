@@ -109,6 +109,8 @@ export const MESSAGE_PATTERNS = {
   CHAT_DEMO_READ_SITE: 'chat.demo.read_site',
   CHAT_DEMO_PAGES: 'chat.demo.pages',
   CHAT_DEMO_TRY: 'chat.demo.try',
+  CHAT_DEMO_SERVICES: 'chat.demo.services',
+  CHAT_DEMO_SERVICE_IMPORT: 'chat.demo.service_import',
   // The demo link (go-to-market.md → M3b): the operator's side, then the prospect's page
   CHAT_DEMO_LINK_MAKE: 'chat.demo.link.make',
   CHAT_DEMO_LINK_OFF: 'chat.demo.link.off',

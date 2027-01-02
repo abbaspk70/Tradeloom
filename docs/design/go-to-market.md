@@ -178,7 +178,14 @@ answer test on their data (paid, with the user's agreement).
       option labels in the page reader, so the model pages read as knowledge give the prices
       (half a day; only the 50 pages read); (C) a CSV price import on the demo's screen (the
       operator types or copies the prices). Decided 2027-01-01: C, when needed (the rule above);
-      not A or B.
+      not A or B. **C built 2027-01-02**: the Demo screen's **Prices** card imports a CSV file
+      as the demo's own services (the chat-only shops' import: Service, Category, Price, Price to,
+      From price, Time, Description, Link; the dry run first; `GET /owner/demos/:id/services`,
+      `POST /owner/demos/:id/services/import`, refused for a shop that is not a demo), exported
+      again with Export CSV. Demos are chat-only shops, so each row is a `chat_service` fact at
+      once, which the bot answers from before the pages; they stay with the shop after the
+      hand-over, as its own list it can edit. The prices are typed or copied by the operator from
+      the live site (the booking app, the product options): never read by code.
     - **Guides crowd out repair pages.** lagamobil.se's 50 slots: the brand repair-price pages,
       FAQ, price guarantee and contact are in, but about 30 go to troubleshooting guides
       (`/guider/…`, `/blogg/`), sorted with the repair pages by address depth, so model pages

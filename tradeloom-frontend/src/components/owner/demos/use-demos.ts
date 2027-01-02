@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { demosApi } from '@/lib/api';
 import { tenantKey } from '@/lib/query/keys';
 import { useTenantApi } from '@/lib/query/use-tenant-api';
-import type { ChatTryMessageData, ChatWebPage, CreateDemoData, DemoSuggestionsData, HandOverDemoData } from '@/types';
+import type { ChatTryMessageData, ChatWebPage, CreateDemoData, DemoSuggestionsData, HandOverDemoData, ImportChatSimpleServicesData } from '@/types';
 
 // The owner area's Demos (docs/design/go-to-market.md → M3). The keys start with the operator's
 // own shop, as every query's; 'demos' and the demo's id after it
@@ -33,6 +33,28 @@ export function useDemoPages(demoId: string) {
     queryFn: withToken<ChatWebPage[]>((token) => demosApi.pages(token, demoId)),
     enabled: !!tenantId && !!demoId,
     refetchInterval: (query) => (query.state.data?.some((page) => page.status === 'waiting') ? PAGES_POLL_MS : false),
+  });
+}
+
+/** The demo's own services and prices (option C) */
+export function useDemoServices(demoId: string) {
+  const { tenantId, withToken } = useTenantApi();
+  return useQuery({
+    queryKey: tenantKey(tenantId, DEMOS, demoId, 'services'),
+    queryFn: withToken((token) => demosApi.services(token, demoId)),
+    enabled: !!tenantId && !!demoId,
+  });
+}
+
+/** Import CSV into the demo: a dry run changes nothing, so only the real import reads the list again */
+export function useImportDemoServices(demoId: string) {
+  const { tenantId, withToken } = useTenantApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: ImportChatSimpleServicesData) => withToken((token) => demosApi.importServices(token, demoId, data))(),
+    onSuccess: (_, data) => {
+      if (!data.dryRun) void queryClient.invalidateQueries({ queryKey: tenantKey(tenantId, DEMOS, demoId, 'services') });
+    },
   });
 }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import type { UseMutationResult } from '@tanstack/react-query';
 import { Upload } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { useTranslations } from 'use-intl';
@@ -22,9 +23,8 @@ import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/toast';
 import { contractText } from '@/lib/api/error-text';
 import { parseCSV } from '@/lib/csv';
-import type { ChatSimpleServiceImportResult, SaveChatSimpleServiceData } from '@/types';
+import type { ChatSimpleServiceImportResult, ImportChatSimpleServicesData, SaveChatSimpleServiceData } from '@/types';
 import { SIMPLE_SERVICE_COLUMNS, readSimpleServiceCsv, type SimpleServiceCsvProblem } from './simple-service-csv';
-import { useImportSimpleServices } from './use-chat';
 
 type Step =
   | { kind: 'choose' }
@@ -37,27 +37,30 @@ const ACTION_TONES: Record<RowAction, BadgeTone> = { create: 'success', update: 
 // The errors shown at once; the rest are counted
 const SHOWN_ERRORS = 20;
 
+export type ServicesImporter = UseMutationResult<ChatSimpleServiceImportResult, Error, ImportChatSimpleServicesData>;
+
 /**
  * Import CSV for a chat-only shop's services (docs/design/onboarding.md OB3): the file is
  * checked here, the server's dry run shows what changes, and only Import writes; removing the
- * services the file leaves out is off by default and asked again before it happens.
+ * services the file leaves out is off by default and asked again before it happens. The
+ * import runs through `importer`: the shop's own (useImportSimpleServices) or a demo's, from
+ * the owner area (useImportDemoServices).
  */
-export function ChatSimpleServicesImportDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+export function ChatSimpleServicesImportDialog({ open, onOpenChange, importer }: { open: boolean; onOpenChange: (open: boolean) => void; importer: ServicesImporter }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* Its state goes with the dialog: opened again, it starts over */}
-      <DialogContent className="sm:max-w-2xl">{open && <ImportSteps onDone={() => onOpenChange(false)} />}</DialogContent>
+      <DialogContent className="sm:max-w-2xl">{open && <ImportSteps importer={importer} onDone={() => onOpenChange(false)} />}</DialogContent>
     </Dialog>
   );
 }
 
-function ImportSteps({ onDone }: { onDone: () => void }) {
+function ImportSteps({ importer, onDone }: { importer: ServicesImporter; onDone: () => void }) {
   const t = useTranslations('chat.simpleServices');
   const ti = useTranslations('chat.simpleServices.import');
   const tc = useTranslations('common');
   const fileId = useId();
   const fileInput = useRef<HTMLInputElement>(null);
-  const importer = useImportSimpleServices();
   const [step, setStep] = useState<Step>({ kind: 'choose' });
   // The file becomes the list: services it does not name are removed (off by default)
   const [removeMissing, setRemoveMissing] = useState(false);

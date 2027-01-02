@@ -2,6 +2,8 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
   ChatReplyResponseSchema,
+  ChatSimpleServiceImportResultSchema,
+  ChatSimpleServiceListResponseSchema,
   ChatWebPageListResponseSchema,
   CreatedDemoSchema,
   DemoLinkMadeSchema,
@@ -77,6 +79,7 @@ function demosApi(start: Demo[] = [demo()]) {
   let demos = start.map((row) => ({ ...row }));
   let link: { createdAt: string; firstOpenedAt: string | null; lastOpenedAt: string | null } | null = null;
   let suggestions: string[] = [];
+  let services: { id: string; name: string; category: string | null; price: number | null; priceIsFrom: boolean; priceTo: number | null; duration: string | null; description: string | null; link: string | null; bookingLink: string | null; createdAt: string; updatedAt: string }[] = [];
   const linkState = () =>
     DemoLinkStateSchema.parse({
       link,
@@ -112,6 +115,16 @@ function demosApi(start: Demo[] = [demo()]) {
       const { email } = body as { email: string };
       demos = demos.map((row) => ({ ...row, handOver: { email, expiresAt: '2099-01-06T10:00:00.000Z' } }));
       return { body: demos[0] };
+    },
+    [`GET /owner/demos/${DEMO_ID}/services`]: () => ({ body: ChatSimpleServiceListResponseSchema.parse(services) }),
+    [`POST /owner/demos/${DEMO_ID}/services/import`]: (body) => {
+      const { rows, dryRun } = body as { rows: { name: string; price?: number | null }[]; dryRun: boolean };
+      if (!dryRun) {
+        services = rows.map((row, index) => ({ id: `service-${index}`, name: row.name, category: null, price: row.price ?? null, priceIsFrom: false, priceTo: null, duration: null, description: null, link: null, bookingLink: null, createdAt: '2026-12-31T10:00:00.000Z', updatedAt: '2026-12-31T10:00:00.000Z' }));
+      }
+      return {
+        body: ChatSimpleServiceImportResultSchema.parse({ dryRun, created: rows.length, updated: 0, unchanged: 0, removed: 0, rows: rows.map((row) => ({ name: row.name, action: 'create' })) }),
+      };
     },
     [`POST /owner/demos/${DEMO_ID}/extend`]: () => {
       demos = demos.map((row) => ({ ...row, demoUntil: '2099-03-01T10:00:00.000Z' }));
@@ -231,6 +244,23 @@ test('Hand over invites the owner with an offered plan', async ({ page }) => {
     lastName: 'Svensson',
     plan: 'chat_pro',
   });
+  expect(problems).toEqual([]);
+});
+
+test('Prices imports a CSV file as the demo’s own services, after the dry run', async ({ page }) => {
+  const { problems, sent } = await open(page, `/owner/demos/${DEMO_ID}`);
+  await expect(page.getByText('No prices imported')).toBeVisible();
+  await page.getByRole('button', { name: 'Import CSV' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Import services from a CSV file' });
+  await dialog.getByLabel('CSV file').setInputFiles({ name: 'priser.csv', mimeType: 'text/csv', buffer: Buffer.from('Tjänst;Pris\niPhone 15 Skärmbyte;2490\niPhone 15 Batteribyte;899\n') });
+  await expect(dialog.getByText('2 new, 0 changed, 0 without changes')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Import 2 services' }).click();
+  await expect(dialog).toHaveCount(0);
+  const prices = page.getByRole('table', { name: 'Prices, 2 services' });
+  await expect(prices.getByRole('row', { name: /iPhone 15 Skärmbyte/ })).toContainText('2,490');
+  const imports = sent.filter((call) => call.route === `POST /owner/demos/${DEMO_ID}/services/import`).map((call) => (call.body as { dryRun: boolean }).dryRun);
+  expect(imports).toEqual([true, false]);
+  await expect(page.getByRole('button', { name: 'Export CSV' })).toBeVisible();
   expect(problems).toEqual([]);
 });
 

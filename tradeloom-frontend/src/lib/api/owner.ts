@@ -8,6 +8,7 @@ import type {
   DemoLinkAskData,
   DemoSuggestionsData,
   HandOverDemoData,
+  ImportChatSimpleServicesData,
   OwnerPayingPageQuery,
   OwnerShopsPageQuery,
   PlanPriceInput,
@@ -122,6 +123,18 @@ export const demosApi = {
     fetchParsed(Contracts.DemoSchema, `/owner/demos/${tenantId}/hand-over`, { method: 'POST', token, body: json(data) }),
 
   /** Keeps the demo 30 days from today (never shortens it) */
+  /** Its own services and prices (option C: prices its pages do not show) */
+  services: (token: string, tenantId: string) =>
+    fetchParsed(Contracts.ChatSimpleServiceListResponseSchema, `/owner/demos/${tenantId}/services`, { token }),
+
+  /** A CSV file's services, as a chat-only shop's Import CSV (a dry run writes nothing) */
+  importServices: (token: string, tenantId: string, data: ImportChatSimpleServicesData) =>
+    fetchParsed(Contracts.ChatSimpleServiceImportResultSchema, `/owner/demos/${tenantId}/services/import`, {
+      method: 'POST',
+      token,
+      body: json(data),
+    }),
+
   extend: (token: string, tenantId: string) => fetchParsed(Contracts.DemoSchema, `/owner/demos/${tenantId}/extend`, { method: 'POST', token }),
 
   delete: (token: string, tenantId: string) =>

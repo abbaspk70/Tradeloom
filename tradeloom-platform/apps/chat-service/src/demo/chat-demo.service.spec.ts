@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '@app/shared';
 import type { ChatReplyService } from '../answers/chat-reply.service';
+import type { ChatSimpleServices } from '../knowledge/chat-simple-services';
 import type { ChatWebPages } from '../knowledge/chat-web-pages';
 import { ChatDemoService, withWwwTwin } from './chat-demo.service';
 
@@ -18,10 +19,12 @@ describe('ChatDemoService', () => {
     readAgain: jest.fn(),
   };
   const replies = { reply: jest.fn() };
+  const simpleServices = { list: jest.fn(), import: jest.fn() };
   const service = new ChatDemoService(
     prisma as unknown as PrismaService,
     webPages as unknown as ChatWebPages,
     replies as unknown as ChatReplyService,
+    simpleServices as unknown as ChatSimpleServices,
   );
 
   beforeEach(() => {
@@ -30,6 +33,29 @@ describe('ChatDemoService', () => {
       domain: 'https://www.example.se',
     });
     prisma.chatWebPage.findMany.mockResolvedValue([]);
+  });
+
+  it('imports prices as the demo’s own services, and never for a shop that is not a demo', async () => {
+    const dto = {
+      rows: [{ name: 'iPhone 15 Skärmbyte', price: 2490 }],
+      removeMissing: false,
+      dryRun: true,
+    };
+    simpleServices.import.mockResolvedValue({ created: 1 });
+    await expect(service.importServices('t9', dto as never)).resolves.toEqual({
+      created: 1,
+    });
+    expect(simpleServices.import).toHaveBeenCalledWith('t9', dto);
+    simpleServices.list.mockResolvedValue([]);
+    await expect(service.services('t9')).resolves.toEqual([]);
+
+    prisma.tenant.findFirst.mockResolvedValue(null);
+    await expect(service.importServices('real', dto as never)).rejects.toThrow(
+      NotFoundException,
+    );
+    await expect(service.services('real')).rejects.toThrow(NotFoundException);
+    expect(simpleServices.import).toHaveBeenCalledTimes(1);
+    expect(simpleServices.list).toHaveBeenCalledTimes(1);
   });
 
   it('allows only the demo’s website and reads its own pages from the sitemap', async () => {

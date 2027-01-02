@@ -17,6 +17,7 @@ import {
   CreateDemoSchema,
   DemoSuggestionsSchema,
   HandOverDemoSchema,
+  ImportChatSimpleServicesSchema,
   MESSAGE_PATTERNS,
   SERVICES,
   UserRole,
@@ -31,6 +32,7 @@ import type {
   DemoSiteRead,
   DemoSuggestionsDto,
   HandOverDemoDto,
+  ImportChatSimpleServicesDto,
 } from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { Roles } from '../decorators/roles.decorator';
@@ -112,6 +114,28 @@ export class OwnerDemosController {
       conversationId: dto.conversationId,
       message: dto.message,
     });
+  }
+
+  /** The demo's own services and prices, for prices its website does not show in its pages */
+  @Get(':tenantId/services')
+  async services(@Param('tenantId', ParseUUIDPipe) tenantId: string) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_DEMO_SERVICES, {
+      tenantId,
+    });
+  }
+
+  /** A CSV file's services, as a chat-only shop's import (dryRun first) */
+  @Post(':tenantId/services/import')
+  @HttpCode(HttpStatus.OK)
+  async importServices(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @ZodBody(ImportChatSimpleServicesSchema) dto: ImportChatSimpleServicesDto,
+  ) {
+    return sendMessage(
+      this.chatClient,
+      MESSAGE_PATTERNS.CHAT_DEMO_SERVICE_IMPORT,
+      { tenantId, dto },
+    );
   }
 
   /** The demo's link (go-to-market.md → M3b): a new secret, shown once; an earlier link stops */

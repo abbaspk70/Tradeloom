@@ -8,10 +8,14 @@ import {
 } from '@app/shared';
 import type {
   ChatReplyResponse,
+  ChatSimpleServiceImportResult,
+  ChatSimpleServiceResponse,
   ChatWebPageResponse,
   DemoSiteRead,
+  ImportChatSimpleServicesDto,
 } from '@app/shared';
 import { ChatReplyService } from '../answers/chat-reply.service';
+import { ChatSimpleServices } from '../knowledge/chat-simple-services';
 import { ChatWebPages } from '../knowledge/chat-web-pages';
 import { pageAddress } from '../knowledge/page-text';
 import {
@@ -36,6 +40,7 @@ export class ChatDemoService {
     private readonly prisma: PrismaService,
     private readonly webPages: ChatWebPages,
     private readonly replies: ChatReplyService,
+    private readonly simpleServices: ChatSimpleServices,
   ) {}
 
   async readSite(tenantId: string): Promise<DemoSiteRead> {
@@ -93,6 +98,24 @@ export class ChatDemoService {
   ): Promise<ChatReplyResponse> {
     await this.demoOrigin(tenantId);
     return this.replies.reply(tenantId, { channel: 'try', ...input });
+  }
+
+  /**
+   * The demo's own services and prices (go-to-market.md → M3, option C): prices its website
+   * shows only in a booking app or a product's options, which the page reader cannot see, are
+   * imported by CSV as a chat-only shop's services; they stay the shop's after the hand-over
+   */
+  async services(tenantId: string): Promise<ChatSimpleServiceResponse[]> {
+    await this.demoOrigin(tenantId);
+    return this.simpleServices.list(tenantId);
+  }
+
+  async importServices(
+    tenantId: string,
+    dto: ImportChatSimpleServicesDto,
+  ): Promise<ChatSimpleServiceImportResult> {
+    await this.demoOrigin(tenantId);
+    return this.simpleServices.import(tenantId, dto);
   }
 
   /**

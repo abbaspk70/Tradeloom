@@ -1176,6 +1176,11 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.DEMO_DELETE]: { tenantId: string };
   [MESSAGE_PATTERNS.CHAT_DEMO_READ_SITE]: { tenantId: string };
   [MESSAGE_PATTERNS.CHAT_DEMO_PAGES]: { tenantId: string };
+  [MESSAGE_PATTERNS.CHAT_DEMO_SERVICES]: { tenantId: string };
+  [MESSAGE_PATTERNS.CHAT_DEMO_SERVICE_IMPORT]: {
+    tenantId: string;
+    dto: ImportChatSimpleServicesDto;
+  };
   [MESSAGE_PATTERNS.CHAT_DEMO_TRY]: {
     tenantId: string;
     conversationId?: string | null;

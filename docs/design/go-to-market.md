@@ -185,7 +185,14 @@ answer test on their data (paid, with the user's agreement).
       again with Export CSV. Demos are chat-only shops, so each row is a `chat_service` fact at
       once, which the bot answers from before the pages; they stay with the shop after the
       hand-over, as its own list it can edit. The prices are typed or copied by the operator from
-      the live site (the booking app, the product options): never read by code.
+      the live site (the booking app, the product options): never read by code. Imported 2027-01-02 from the
+      live sites' own data (copied once, not read by Tradeloom): gigamex, 141 repair products,
+      one service per model with every option's price in its description (from the lowest
+      repair price); lagamobil, 193 of its booking app's 1 289 models (every iPhone, the
+      newest 100 Samsung phones, the Pixels, the newest 20 iPads; at most 200 services), one
+      service per model with its repairs and the screen's qualities, at the prices shown that
+      day (its Christmas sale: 50 % on iPhone screens and batteries). The other models are
+      answered from the pages. primemobile dropped (its demo to be deleted).
     - **Guides crowd out repair pages.** lagamobil.se's 50 slots: the brand repair-price pages,
       FAQ, price guarantee and contact are in, but about 30 go to troubleshooting guides
       (`/guider/…`, `/blogg/`), sorted with the repair pages by address depth, so model pages
@@ -296,7 +303,7 @@ answer test on their data (paid, with the user's agreement).
       pays postage to the shop) and lagamobil's iPhone 15 Pro Max screen ("no price"; its FAQ
       says from 3 990 kr). Fine to send a link now: phonecare, bikepath, datorreparation,
       teknikfix, cykelverket, hothelp; after the three misses: phonia, teknikpunkten, lagamobil;
-      gigamex after option C; primemobile (not in this test) still after option C.
+      gigamex after option C (imported 2027-01-02); primemobile dropped.
       Why the three misses (looked into 2027-01-01, the searches replayed on the live facts; every
       fact is still there): phonia and teknikpunkten are the search's ranking. A word in a fact's
       title counts 3 however common it is, so "iPhone", in dozens of page titles, drowns the

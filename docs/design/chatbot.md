@@ -38,7 +38,7 @@ Plans (decided 2026-12-24; prices still open, see § 6):
 | Plan | Features | Messages a month |
 |---|---|---|
 | **Chat** | `chat` | 1,000 |
-| **Chat Pro** | `chat`, `catalog` | 3,000 |
+| **Chat Pro** | `chat` (no catalog since 2027-01-02: Chat with up to 2,000 services, billing.md § 3) | 3,000 |
 | **Tradeloom** | everything (phoneneed.se) | 5,000 |
 
 A message is one visitor question and its answer.
@@ -166,7 +166,7 @@ The bot reads only its copy (`ChatKnowledge`); each kind of data reaches the cop
 |---|---|---|---|---|
 | Tradeloom records (`service`, `location`, `business`, `trade_in`) | The shop's data in Tradeloom (read-only, tenant-scoped) | `chat-index` notes from `EventBusService`, rebuild | `chat` (+ `catalog`, `trade_in` per kind) | 2b, built |
 | The shop's questions and answers (`faq`) | Entered on Chat → Knowledge (`ChatQuestion`, chat-service owns them; at most 100, answers up to 1,000 characters) | Written with each edit, in the same transaction | `chat` | built 2026-12-24 (brought forward from step 4 for the answer test: phoneneed.se's drop-in, used phones, data recovery and water damage are in no record) |
-| Simple services (`chat_service`) | The chat-only shop's own list (§ 2; `ChatSimpleService`, at most 200) | Written with each edit, in the same transaction | `chat` without `catalog` | 4a, built 2026-12-25 |
+| Simple services (`chat_service`) | The chat-only shop's own list (§ 2; `ChatSimpleService`, at most the plan's `chatServices`: Chat 200, Chat Pro 2,000) | Written with each edit, in the same transaction | `chat` without `catalog` | 4a, built 2026-12-25 |
 | Web pages (`web_page`) | The shop's sitemap or list of addresses (`ChatWebPage`, at most 50, only on the shop's Allowed websites) | Read when added, again every 7 days; the rebuild writes them from the kept text | `chat` | 4b, built 2026-12-25 |
 | Documents (`document`) | Uploaded PDFs | On upload | `chat` | 5 |
 | Store catalog (Shopify, WooCommerce products) | Not a copy: searched live in the store when a visitor asks (§ 11, proposed 2026-12-30) | — | `chat` | § 11 step S2 |

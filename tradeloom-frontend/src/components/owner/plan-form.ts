@@ -1,4 +1,4 @@
-import { BillingCurrencyValues, BillingIntervalValues } from '@tradeloom/contracts';
+import { BillingCurrencyValues, BillingIntervalValues, MAX_PLAN_CHAT_SERVICES } from '@tradeloom/contracts';
 import { amountInput, parseAmount } from '@/lib/plan-prices';
 import type {
   BillingCurrency,
@@ -24,6 +24,8 @@ export interface PlanForm {
   name: string;
   features: TenantFeature[];
   monthlyMessages: string;
+  /** The chat's own services a shop may keep */
+  chatServices: string;
   offered: boolean;
   prices: Record<PriceSlot, string>;
 }
@@ -36,6 +38,7 @@ export function planFormFrom(plan: OwnerPlan | null): PlanForm {
     name: plan?.name ?? '',
     features: plan ? [...plan.features] : ['chat'],
     monthlyMessages: String(plan?.monthlyMessages ?? 1000),
+    chatServices: String(plan?.chatServices ?? 200),
     offered: plan?.offered ?? false,
     prices,
   };
@@ -52,6 +55,10 @@ export function planRequests(form: PlanForm, existing: OwnerPlan | null): PlanRe
   if (!/^\d+$/.test(form.monthlyMessages.trim()) || messages > 1_000_000) {
     return { ok: false, error: 'Chat messages a month: a whole number up to 1,000,000' };
   }
+  const services = Number(form.chatServices);
+  if (!/^\d+$/.test(form.chatServices.trim()) || services > MAX_PLAN_CHAT_SERVICES) {
+    return { ok: false, error: `Chat services: a whole number up to ${MAX_PLAN_CHAT_SERVICES.toLocaleString('en-GB')}` };
+  }
   const prices: PlanPriceInput[] = [];
   for (const { slot, currency, interval } of PRICE_SLOTS) {
     const text = form.prices[slot].trim();
@@ -67,17 +74,25 @@ export function planRequests(form: PlanForm, existing: OwnerPlan | null): PlanRe
   if (prices.length === 0) return { ok: false, error: 'Give the plan at least one price' };
   return {
     ok: true,
-    plan: { name: form.name.trim(), features: form.features, monthlyMessages: messages, offered: form.offered },
+    plan: {
+      name: form.name.trim(),
+      features: form.features,
+      monthlyMessages: messages,
+      chatServices: services,
+      offered: form.offered,
+    },
     prices,
   };
 }
 
-/** Whether saving changes what the shops on the plan have (features or messages) */
+/** Whether saving changes what the shops on the plan have (features, messages or services) */
 export function changesShops(existing: OwnerPlan, plan: SavePlanData): boolean {
   const before = new Set(existing.features);
   const after = plan.features ?? [];
   const sameFeatures = before.size === after.length && after.every((feature) => before.has(feature));
-  return !sameFeatures || existing.monthlyMessages !== plan.monthlyMessages;
+  return (
+    !sameFeatures || existing.monthlyMessages !== plan.monthlyMessages || existing.chatServices !== plan.chatServices
+  );
 }
 
 /** The keys with one plan moved up (-1) or down (+1) */

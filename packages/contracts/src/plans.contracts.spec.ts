@@ -10,6 +10,7 @@ const plan = {
   name: 'Chat',
   features: ['chat'],
   monthlyMessages: 1000,
+  chatServices: 200,
   offered: true,
 };
 const prices = [
@@ -28,6 +29,8 @@ describe('plans as data', () => {
       { features: ['billing'] },
       { monthlyMessages: -1 },
       { monthlyMessages: 1.5 },
+      { chatServices: 5001 },
+      { chatServices: -1 },
       { name: ' ' },
       { key: 'chat' },
     ]) {

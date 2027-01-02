@@ -7,6 +7,7 @@ const planRow = (key: string, shops = 0) => ({
   name: key === 'chat' ? 'Chat' : 'Tradeloom',
   features: key === 'chat' ? ['chat'] : ['chat', 'catalog'],
   monthlyMessages: 1000,
+  chatServices: 200,
   offered: true,
   position: 0,
   createdAt: new Date(),
@@ -122,6 +123,7 @@ describe('PlanService', () => {
         name: 'Chat',
         features: ['chat'],
         monthlyMessages: 1000,
+        chatServices: 200,
         prices: planRow('chat').prices,
       },
     ]);
@@ -132,6 +134,7 @@ describe('PlanService', () => {
       name: 'Chat',
       features: ['chat', 'catalog'] as ('chat' | 'catalog')[],
       monthlyMessages: 1500,
+      chatServices: 2000,
       offered: true,
     };
     const noDeal = { dealMessages: null, dealFeatures: [] };
@@ -171,6 +174,7 @@ describe('PlanService', () => {
         {
           features: ['chat', 'catalog'],
           chatMessages: 1500,
+          chatServices: 2000,
           chatContactOnly: false,
         },
       ],
@@ -180,6 +184,7 @@ describe('PlanService', () => {
         {
           features: ['chat', 'catalog'],
           chatMessages: 200,
+          chatServices: 2000,
           chatContactOnly: false,
         },
       ],
@@ -188,12 +193,18 @@ describe('PlanService', () => {
         {
           features: ['chat', 'catalog'],
           chatMessages: 9000,
+          chatServices: 2000,
           chatContactOnly: false,
         },
       ],
       [
         't4',
-        { features: ['chat'], chatMessages: 1500, chatContactOnly: false },
+        {
+          features: ['chat'],
+          chatMessages: 1500,
+          chatServices: 2000,
+          chatContactOnly: false,
+        },
       ],
     ]);
   });
@@ -205,6 +216,7 @@ describe('PlanService', () => {
         name: 'x',
         features: [],
         monthlyMessages: 0,
+        chatServices: 200,
         offered: false,
       }),
     ).rejects.toMatchObject({ status: 404 });
@@ -266,6 +278,7 @@ describe('PlanService', () => {
       name: 'New',
       features: ['chat'],
       monthlyMessages: 500,
+      chatServices: 200,
       offered: false,
       prices: [{ currency: 'EUR', interval: 'month', amount: 2900 }],
     });

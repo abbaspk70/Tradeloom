@@ -8,6 +8,8 @@ import { ownerApi } from '@/lib/api';
 import { amountInput, formatAmount, parseAmount, priceText } from '@/lib/plan-prices';
 import type { BillingSettings, OwnerPlan, PaymentsMode, PriceMoves, TenantFeature } from '@/types';
 import { Card, EmptyState, Modal, PageHeader } from '@/components/legacy';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
   PRICE_SLOTS,
   changesShops,
@@ -161,7 +163,8 @@ export default function PlansPage() {
                       <p>{plan.features.map((feature) => TENANT_FEATURE_LABELS[feature]).join(', ') || 'Settings only'}</p>
                       {plan.features.includes('chat') && (
                         <p className="text-xs text-gray-500">
-                          {plan.monthlyMessages.toLocaleString('en-GB')} chat messages a month
+                          {plan.monthlyMessages.toLocaleString('en-GB')} chat messages a month,{' '}
+                          {plan.chatServices.toLocaleString('en-GB')} chat services
                         </p>
                       )}
                     </td>
@@ -402,7 +405,7 @@ function PlanModal({
       plan.shops > 0 &&
       changesShops(plan, requests.plan) &&
       !window.confirm(
-        `${plan.shops} ${plan.shops === 1 ? 'shop has' : 'shops have'} ${plan.name}. They get the new features and chat messages at once. Save?`,
+        `${plan.shops} ${plan.shops === 1 ? 'shop has' : 'shops have'} ${plan.name}. They get the new features, chat messages and chat services at once. Save?`,
       )
     ) {
       return;
@@ -468,6 +471,19 @@ function PlanModal({
             onChange={(e) => set('monthlyMessages', e.target.value)}
           />
         </label>
+
+        <div className="flex w-60 flex-col gap-1">
+          <Label htmlFor="plan-chat-services">Chat services</Label>
+          <Input
+            id="plan-chat-services"
+            inputMode="numeric"
+            value={form.chatServices}
+            onChange={(e) => set('chatServices', e.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">
+            The services with prices a shop without the catalog may add to its chat.
+          </p>
+        </div>
 
         <fieldset>
           <legend className="font-medium text-gray-700 mb-1">Prices (excl. VAT)</legend>

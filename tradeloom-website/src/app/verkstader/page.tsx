@@ -21,7 +21,7 @@ const BOOKING: ExampleMessage[] = [
 const FEATURES = [
   {
     title: 'Priser per modell och reparation',
-    text: 'Lägg in dina reparationer med fast pris, från-pris eller pris efter felsökning. Med Chat Pro lägger du in hela katalogen, modeller och reparationer, eller importerar den från en fil.',
+    text: 'Lägg in dina reparationer med fast pris, från-pris eller pris efter felsökning. Listan importeras från en fil, och med Chat Pro får den plats även med tusentals modeller och reparationer.',
   },
   {
     title: 'Bokningsförfrågningar som du bekräftar',

@@ -1,7 +1,11 @@
 import { grantsFor, holdsPlan } from './plan-grants';
 
 describe('plan grants', () => {
-  const plan = { features: ['chat' as const], monthlyMessages: 1000 };
+  const plan = {
+    features: ['chat' as const],
+    monthlyMessages: 1000,
+    chatServices: 200,
+  };
   const noDeal = { dealMessages: null, dealFeatures: [] };
 
   it("gives the plan's features and messages in every holding state but a trial", () => {
@@ -9,6 +13,7 @@ describe('plan grants', () => {
       expect(grantsFor({ state, ...noDeal }, plan, 200)).toEqual({
         features: ['chat'],
         chatMessages: 1000,
+        chatServices: 200,
         chatContactOnly: false,
       });
     }
@@ -18,6 +23,7 @@ describe('plan grants', () => {
     expect(grantsFor({ state: 'trialing', ...noDeal }, plan, 200)).toEqual({
       features: ['chat'],
       chatMessages: 200,
+      chatServices: 200,
       chatContactOnly: false,
     });
   });
@@ -30,6 +36,7 @@ describe('plan grants', () => {
     expect(grantsFor({ state: 'free', ...deal }, plan, 200)).toEqual({
       features: ['chat', 'catalog'],
       chatMessages: 9000,
+      chatServices: 200,
       chatContactOnly: false,
     });
     expect(
@@ -41,6 +48,7 @@ describe('plan grants', () => {
     ).toEqual({
       features: ['chat'],
       chatMessages: 500,
+      chatServices: 200,
       chatContactOnly: false,
     });
   });
@@ -53,20 +61,35 @@ describe('plan grants', () => {
         plan,
         200,
       ),
-    ).toEqual({ features: [], chatMessages: 0, chatContactOnly: true });
+    ).toEqual({
+      features: [],
+      chatMessages: 0,
+      chatServices: 200,
+      chatContactOnly: true,
+    });
     expect(
       grantsFor(
         { state: 'ended', ...noDeal },
-        { features: ['catalog'], monthlyMessages: 0 },
+        { features: ['catalog'], monthlyMessages: 0, chatServices: 200 },
         200,
       ),
-    ).toEqual({ features: [], chatMessages: 0, chatContactOnly: false });
+    ).toEqual({
+      features: [],
+      chatMessages: 0,
+      chatServices: 200,
+      chatContactOnly: false,
+    });
     expect(
       grantsFor(
         { state: 'ended', dealMessages: null, dealFeatures: ['catalog'] },
         plan,
         200,
       ),
-    ).toEqual({ features: [], chatMessages: 0, chatContactOnly: false });
+    ).toEqual({
+      features: [],
+      chatMessages: 0,
+      chatServices: 200,
+      chatContactOnly: false,
+    });
   });
 });

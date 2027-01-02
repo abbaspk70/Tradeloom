@@ -7,6 +7,7 @@ const chat: OwnerPlan = {
   name: 'Chat',
   features: ['chat'],
   monthlyMessages: 1000,
+  chatServices: 200,
   offered: true,
   position: 2,
   prices: [
@@ -32,7 +33,7 @@ describe('planRequests', () => {
     const form = { ...planFormFrom(chat), prices: { ...planFormFrom(chat).prices, 'SEK|year': '4 950' } };
     expect(planRequests(form, chat)).toEqual({
       ok: true,
-      plan: { name: 'Chat', features: ['chat'], monthlyMessages: 1000, offered: true },
+      plan: { name: 'Chat', features: ['chat'], monthlyMessages: 1000, chatServices: 200, offered: true },
       prices: [
         { currency: 'SEK', interval: 'month', amount: 49500 },
         { currency: 'SEK', interval: 'year', amount: 495000 },
@@ -48,6 +49,8 @@ describe('planRequests', () => {
     });
     expect(planRequests({ ...form, name: ' ' }, chat)).toMatchObject({ ok: false });
     expect(planRequests({ ...form, monthlyMessages: '1.5' }, chat)).toMatchObject({ ok: false });
+    expect(planRequests({ ...form, chatServices: '5001' }, chat)).toMatchObject({ ok: false });
+    expect(planRequests({ ...form, chatServices: '2000' }, chat)).toMatchObject({ ok: true, plan: { chatServices: 2000 } });
     expect(planRequests(planFormFrom(null), null)).toEqual({ ok: false, error: 'Give the plan a name' });
     expect(planRequests({ ...planFormFrom(null), name: 'New' }, null)).toEqual({
       ok: false,
@@ -57,10 +60,11 @@ describe('planRequests', () => {
 });
 
 describe('changesShops', () => {
-  const plan = { name: 'Other name', features: ['chat' as const], monthlyMessages: 1000, offered: false };
+  const plan = { name: 'Other name', features: ['chat' as const], monthlyMessages: 1000, chatServices: 200, offered: false };
   it('is true only when features or messages change', () => {
     expect(changesShops(chat, plan)).toBe(false);
     expect(changesShops(chat, { ...plan, monthlyMessages: 1500 })).toBe(true);
+    expect(changesShops(chat, { ...plan, chatServices: 2000 })).toBe(true);
     expect(changesShops(chat, { ...plan, features: ['chat', 'catalog'] })).toBe(true);
   });
 });

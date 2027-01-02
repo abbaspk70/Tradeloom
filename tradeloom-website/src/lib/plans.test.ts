@@ -7,6 +7,7 @@ const plan = (key: string, features: OfferedPlan['features'], month: number, yea
   name: key,
   features,
   monthlyMessages: 1000,
+  chatServices: 200,
   prices: [
     { currency: 'SEK', interval: 'month', amount: month },
     { currency: 'SEK', interval: 'year', amount: year },

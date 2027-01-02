@@ -16,6 +16,9 @@ const LARGE_BODY_ROUTES = [
   '/nodes/import',
   '/services/bulk-import',
   '/service-templates/bulk-import',
+  // A plan may give a chat up to MAX_PLAN_CHAT_SERVICES services (about 1.3 kB each)
+  '/chat/services/import',
+  '/owner/demos/:tenantId/services/import',
 ];
 
 async function bootstrap() {

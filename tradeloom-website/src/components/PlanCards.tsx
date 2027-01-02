@@ -5,7 +5,7 @@ import type { OfferedPlan } from '@tradeloom/contracts';
 import { kronor, monthsFree, sekPrice } from '@/lib/plans';
 import { signupUrl } from '@/lib/site';
 
-// What each plan gives, in the shop owner's words; the numbers (price, answers) come from the plan
+// What each plan gives, in the shop owner's words; the numbers (price, answers, services) come from the plan
 const PLAN_TEXT: Record<string, { lead: string; points: string[] }> = {
   chat: {
     lead: 'För verkstaden med en hemsida och en kort prislista.',
@@ -21,8 +21,8 @@ const PLAN_TEXT: Record<string, { lead: string; points: string[] }> = {
     lead: 'För verkstaden med många modeller och priser.',
     points: [
       'Allt i Chat',
-      'Hela prislistan på ett ställe: enheter, reparationer och sidor',
-      'Priser per modell som chatten alltid svarar rätt på',
+      'Plats för en lång prislista: varje modell och reparation med sitt pris',
+      'Hela listan importeras och uppdateras från en fil',
     ],
   },
 };
@@ -69,6 +69,12 @@ export function PlanCards({ plans }: { plans: OfferedPlan[] }) {
                   <Check />
                   <span>
                     <strong className="font-semibold">{new Intl.NumberFormat('sv-SE').format(plan.monthlyMessages)} svar</strong> i månaden
+                  </span>
+                </li>
+                <li className="flex gap-2">
+                  <Check />
+                  <span>
+                    Upp till <strong className="font-semibold">{new Intl.NumberFormat('sv-SE').format(plan.chatServices)} tjänster</strong> med pris
                   </span>
                 </li>
                 {text?.points.map((point) => (

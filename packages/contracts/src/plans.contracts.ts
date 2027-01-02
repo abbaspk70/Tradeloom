@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CONTRACT_MESSAGES } from './contract-messages.contracts';
+import { MAX_PLAN_CHAT_SERVICES } from './chat.contracts';
 import {
   BillingCurrencyValues,
   BillingIntervalValues,
@@ -95,6 +96,8 @@ export const SavePlanSchema = z.strictObject({
   name: z.string().trim().min(1).max(60),
   features: FeatureListSchema,
   monthlyMessages: z.number().int().min(0).max(1_000_000),
+  /** The chat's own services a shop may keep (a shop without `catalog`) */
+  chatServices: z.number().int().min(0).max(MAX_PLAN_CHAT_SERVICES),
   offered: z.boolean(),
 });
 export type SavePlanDto = z.infer<typeof SavePlanSchema>;
@@ -174,6 +177,7 @@ export const OfferedPlanSchema = PlanRecordSchema.pick({
   name: true,
   features: true,
   monthlyMessages: true,
+  chatServices: true,
 }).extend({ prices: z.array(PlanPriceSchema) });
 export type OfferedPlan = z.infer<typeof OfferedPlanSchema>;
 export const OfferedPlanListSchema = z.array(OfferedPlanSchema);
@@ -184,6 +188,7 @@ export const OwnerPlanSchema = PlanRecordSchema.pick({
   name: true,
   features: true,
   monthlyMessages: true,
+  chatServices: true,
   offered: true,
   position: true,
 }).extend({

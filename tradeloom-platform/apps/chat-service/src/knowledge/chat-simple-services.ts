@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { ChatSimpleService, Prisma } from '@prisma/client';
-import { MAX_CHAT_SIMPLE_SERVICES, PrismaService, apiError } from '@app/shared';
+import { PrismaService, apiError } from '@app/shared';
 import type {
   ChatSimpleServiceImportResult,
   ChatSimpleServiceResponse,
@@ -16,8 +16,8 @@ import type {
 import { NO_LINKS, shopContext, simpleServiceFact } from './facts';
 
 type ShopContext = ReturnType<typeof shopContext>;
-// A whole list (200 services, each with its fact) in one transaction
-const IMPORT_TIMEOUT_MS = 60_000;
+// A whole list (up to the plan's 2,000 services, each with its fact) in one transaction
+const IMPORT_TIMEOUT_MS = 180_000;
 
 /**
  * A chat-only shop's own services with prices (docs/design/chatbot.md § 2, § 10). chat-service
@@ -43,13 +43,12 @@ export class ChatSimpleServices {
     tenantId: string,
     dto: SaveChatSimpleServiceDto,
   ): Promise<ChatSimpleServiceResponse> {
-    const count = await this.prisma.chatSimpleService.count({
-      where: { tenantId },
-    });
-    if (count >= MAX_CHAT_SIMPLE_SERVICES) {
-      throw new ConflictException(
-        apiError('chatServiceLimit', { max: MAX_CHAT_SIMPLE_SERVICES }),
-      );
+    const [count, max] = await Promise.all([
+      this.prisma.chatSimpleService.count({ where: { tenantId } }),
+      this.limit(tenantId),
+    ]);
+    if (count >= max) {
+      throw new ConflictException(apiError('chatServiceLimit', { max }));
     }
     const row = await this.prisma.$transaction(async (tx) => {
       const created = await tx.chatSimpleService.create({
@@ -100,9 +99,10 @@ export class ChatSimpleServices {
         apiError('chatServiceTwiceInFile', { name: name ?? '' }),
       );
     }
-    const existing = await this.prisma.chatSimpleService.findMany({
-      where: { tenantId },
-    });
+    const [existing, max] = await Promise.all([
+      this.prisma.chatSimpleService.findMany({ where: { tenantId } }),
+      this.limit(tenantId),
+    ]);
     const byName = new Map(existing.map((row) => [nameKey(row.name), row]));
     const plan = dto.rows.map((row) => {
       const data = importColumns(row);
@@ -122,10 +122,10 @@ export class ChatSimpleServices {
       ? existing.filter((row) => !named.has(nameKey(row.name)))
       : [];
     const total = existing.length - removed.length + count('create');
-    if (total > MAX_CHAT_SIMPLE_SERVICES) {
+    if (total > max) {
       throw new ConflictException(
         apiError('chatServiceLimitImport', {
-          max: MAX_CHAT_SIMPLE_SERVICES,
+          max,
           existing: existing.length,
           adding: count('create'),
         }),
@@ -210,6 +210,15 @@ export class ChatSimpleServices {
   ): Promise<ChatSimpleService> {
     await tx.chatSimpleService.updateMany({ where: { id, tenantId }, data });
     return tx.chatSimpleService.findFirstOrThrow({ where: { id, tenantId } });
+  }
+
+  /** How many services the shop's plan lets it keep (Tenant.chatServices, billing-service's) */
+  private async limit(tenantId: string): Promise<number> {
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { chatServices: true },
+    });
+    return tenant?.chatServices ?? 0;
   }
 
   /** Replaces the service's fact; none for a shop with `catalog` or without `chat` */

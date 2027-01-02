@@ -43,8 +43,8 @@ export interface FakeApi {
 }
 
 export const PLANS: OfferedPlan[] = [
-  { key: 'chat', name: 'Chat', features: ['chat'], monthlyMessages: 1000, prices: [] },
-  { key: 'chat_pro', name: 'Chat Pro', features: ['chat', 'catalog'], monthlyMessages: 3000, prices: [] },
+  { key: 'chat', name: 'Chat', features: ['chat'], monthlyMessages: 1000, chatServices: 200, prices: [] },
+  { key: 'chat_pro', name: 'Chat Pro', features: ['chat', 'catalog'], monthlyMessages: 3000, chatServices: 200, prices: [] },
 ];
 
 const page = (total: number) => ({ data: [], meta: { total, page: 1, limit: 1, totalPages: total ? total : 0 } });

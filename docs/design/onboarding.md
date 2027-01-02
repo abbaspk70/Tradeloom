@@ -46,7 +46,7 @@ Noted 2026-12-27, after OB1–OB3 went live:
 - **Matched by name** (case and spacing ignored): a match is updated, the rest added. Nothing is removed unless asked (next point).
 - **Remove the services not in the file** (added 2026-12-27): a checkbox in the import window, off by default (`removeMissing`); ticked, the file becomes the whole list. The dry run lists each service that would go as Removed (in red), the button says **Import and remove**, and the browser asks once more before anything is removed. The removed services and their bot facts go in the same transaction as the rest; they count against the 200-service limit before the new ones are added. Each row is the whole service: an empty cell clears that field, an empty From price is no.
 - **Checked twice**: the screen reads the file with the API's own schema and lists errors by spreadsheet row before anything is sent; the server's **dry run** (`dryRun: true`) then shows each row as New, Changed or No change, and only **Import** writes.
-- **All or nothing**: every row and its bot fact in one transaction (`chat_service` facts as for a single edit). A name twice in the file is a 400; more than `MAX_CHAT_SIMPLE_SERVICES` (200) after the import is a 409.
+- **All or nothing**: every row and its bot fact in one transaction (`chat_service` facts as for a single edit). A name twice in the file is a 400; more than the shop's plan gives (`Tenant.chatServices`: Chat 200, Chat Pro 2,000, since 2027-01-02) after the import is a 409.
 - Route: `POST /api/chat/services/import` (admins, feature `chat`), `ImportChatSimpleServicesSchema`, `ChatSimpleServiceImportResultSchema`.
 
 ## OB2: a checklist for the rest of the plan

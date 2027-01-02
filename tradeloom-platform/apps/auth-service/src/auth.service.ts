@@ -134,7 +134,13 @@ export class AuthService {
     const planKey = signupDto.plan ?? DEFAULT_PLAN_KEY;
     const plan = await this.prisma.plan.findFirst({
       where: { key: planKey, offered: true },
-      select: { key: true, name: true, features: true, monthlyMessages: true },
+      select: {
+        key: true,
+        name: true,
+        features: true,
+        monthlyMessages: true,
+        chatServices: true,
+      },
     });
     if (!plan) {
       return throwBadRequest(apiError('planNotOffered', { plan: planKey }));
@@ -154,6 +160,7 @@ export class AuthService {
           reviewedAt: autoApprove ? new Date() : null,
           features: plan.features,
           chatMessages: plan.monthlyMessages,
+          chatServices: plan.chatServices,
         },
       });
 

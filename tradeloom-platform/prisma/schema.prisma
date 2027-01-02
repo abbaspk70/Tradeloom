@@ -41,6 +41,9 @@ model Tenant {
   features        TenantFeature[] @default([chat, catalog, store_sync, trade_in])
   // The chat's monthly allowance (messages answered), from its plan; billing-service's
   chatMessages    Int             @default(0)
+  // How many services of its own the chat may hold (ChatSimpleService), from its plan;
+  // billing-service's, as chatMessages
+  chatServices    Int             @default(200)
   // The plan ended (billing.md § 5): the chat on its website takes contact requests only,
   // without answers, so its customers still reach it. Written by billing-service with the
   // features; true only when the plan or the shop's own deal had the chat
@@ -2168,6 +2171,8 @@ model Plan {
   name            String
   features        TenantFeature[]
   monthlyMessages Int
+  // The chat's own services a shop on it may keep (docs/design/billing.md § 3)
+  chatServices    Int             @default(200)
   // New shops can choose it (the signup page)
   offered         Boolean         @default(true)
   position        Int             @default(0)

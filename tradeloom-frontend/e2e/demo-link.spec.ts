@@ -31,8 +31,8 @@ const page = (fields: Partial<DemoLinkPage> = {}): DemoLinkPage =>
   });
 
 const PRICED_PLANS = OfferedPlanListSchema.parse([
-  { key: 'chat', name: 'Chat', features: ['chat'], monthlyMessages: 1000, prices: [{ currency: 'SEK', interval: 'month', amount: 49500 }] },
-  { key: 'chat_pro', name: 'Chat Pro', features: ['chat', 'catalog'], monthlyMessages: 3000, prices: [{ currency: 'SEK', interval: 'month', amount: 99500 }] },
+  { key: 'chat', name: 'Chat', features: ['chat'], monthlyMessages: 1000, chatServices: 200, prices: [{ currency: 'SEK', interval: 'month', amount: 49500 }] },
+  { key: 'chat_pro', name: 'Chat Pro', features: ['chat', 'catalog'], monthlyMessages: 3000, chatServices: 200, prices: [{ currency: 'SEK', interval: 'month', amount: 99500 }] },
 ]);
 
 function linkApi(start: DemoLinkPage = page()): Record<string, FakeRoute> {

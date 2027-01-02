@@ -1,7 +1,6 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { MAX_CHAT_SIMPLE_SERVICES } from '@tradeloom/contracts';
 import { Download, Plus, Tags, Upload } from 'lucide-react';
 import { Fragment, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
@@ -73,7 +72,7 @@ export function ChatSimpleServicesCard() {
               <Upload aria-hidden="true" />
               {t('importCsv')}
             </Button>
-            {list.length > 0 && list.length < MAX_CHAT_SIMPLE_SERVICES && (
+            {list.length > 0 && (
               <Button size="sm" variant="outline" onClick={add}>
                 <Plus aria-hidden="true" />
                 {t('add')}

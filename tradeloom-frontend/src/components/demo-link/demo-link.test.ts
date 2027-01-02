@@ -17,7 +17,7 @@ describe('the demo link page', () => {
       key: name.toLowerCase(),
       name,
       features: ['chat'],
-      monthlyMessages: 1000,
+      monthlyMessages: 1000, chatServices: 200,
       prices: [{ currency: 'SEK', interval, amount }],
     });
     expect(lowestMonthly([plan('Chat Pro', 99500), plan('Chat', 49500), plan('Yearly', 100, 'year')], 'SEK')).toEqual({ plan: 'Chat', amount: 49500 });

@@ -92,7 +92,7 @@ const PLANS: ShopBilling['plans'] = [
     key: 'chat',
     name: 'Chat',
     features: ['chat'],
-    monthlyMessages: 1000,
+    monthlyMessages: 1000, chatServices: 200,
     prices: [
       { currency: 'SEK', interval: 'month', amount: 29900 },
       { currency: 'SEK', interval: 'year', amount: 299000 },
@@ -102,7 +102,7 @@ const PLANS: ShopBilling['plans'] = [
     key: 'chat_pro',
     name: 'Chat Pro',
     features: ['chat', 'catalog'],
-    monthlyMessages: 3000,
+    monthlyMessages: 3000, chatServices: 200,
     prices: [
       { currency: 'SEK', interval: 'month', amount: 59900 },
       { currency: 'SEK', interval: 'year', amount: 599000 },

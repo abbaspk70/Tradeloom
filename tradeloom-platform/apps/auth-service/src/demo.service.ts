@@ -79,7 +79,7 @@ export class DemoService {
     }
     const plan = await this.prisma.plan.findUnique({
       where: { key: DEMO_PLAN_KEY },
-      select: { features: true, monthlyMessages: true },
+      select: { features: true, monthlyMessages: true, chatServices: true },
     });
     if (!plan) {
       throw new ConflictException(apiError('demoPlanMissing'));
@@ -104,6 +104,7 @@ export class DemoService {
         demoUntil: new Date(now.getTime() + DEMO_DAYS * DAY_MS),
         features: plan.features,
         chatMessages: plan.monthlyMessages,
+        chatServices: plan.chatServices,
       },
       select: demoSelect,
     });

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { activeHref, activeItemId, buildMenu, lockOffer, phoneBarItems } from './menu';
 import type { Viewer } from './permissions';
 
-const plan = (name: string, features: OfferedPlan['features']): OfferedPlan => ({ key: name.toLowerCase(), name, features, monthlyMessages: 1000, prices: [] });
+const plan = (name: string, features: OfferedPlan['features']): OfferedPlan => ({ key: name.toLowerCase(), name, features, monthlyMessages: 1000, chatServices: 200, prices: [] });
 const PLANS = [plan('Chat', ['chat']), plan('Chat Pro', ['chat', 'catalog'])];
 
 const ids = (viewer: Viewer) => buildMenu(viewer, PLANS).map((group) => `${group.id}: ${group.items.map((item) => (item.locked ? `${item.id}🔒` : item.id)).join(' ')}`);

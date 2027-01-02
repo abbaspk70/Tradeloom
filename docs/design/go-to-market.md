@@ -69,8 +69,9 @@ answer test on their data (paid, with the user's agreement).
   - *Plans on the site*: Chat and Chat Pro, from `GET /plans` (the offered plans without
     `store_sync`), never typed into the site; monthly / yearly (the yearly saving computed from
     the prices), excl. VAT, the trial and the extra pack. Chat: the shop's website pages and own
-    services list, 1,000 answers. Chat Pro: also the full catalogue (devices, repairs, pages),
-    3,000 answers. The full plan (store sync, trade-in) is not sold on the site: "Have a web shop?
+    services list (200), 1,000 answers. Chat Pro: the same with room for a long price list
+    (2,000 services) and 3,000 answers (decided 2027-01-02: no catalogue without store sync,
+    billing.md § 3). The full plan (store sync, trade-in) is not sold on the site: "Have a web shop?
     Talk to us".
   - *Pages* (Swedish first, English later at `/en`): home (promise, "Try it free", our own bot
     open beside it, how it works in three steps, real questions it answers, proof, prices, FAQ),

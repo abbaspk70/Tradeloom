@@ -27,6 +27,8 @@ export const holdsPlan = (state: SubscriptionState) =>
 export interface Grants {
   features: TenantFeature[];
   chatMessages: number;
+  /** The chat's own services it may keep: always the plan's (an ended shop keeps its list) */
+  chatServices: number;
   /** Ended with the chat in its plan: the website's chat takes contact requests only */
   chatContactOnly: boolean;
 }
@@ -38,10 +40,17 @@ export interface GrantSubject {
   dealFeatures: TenantFeature[];
 }
 
+/** What of a plan its grants need */
+export interface GrantPlan {
+  features: TenantFeature[];
+  monthlyMessages: number;
+  chatServices: number;
+}
+
 /** The shop's features and monthly allowance in its state, with its own deal */
 export function grantsFor(
   subject: GrantSubject,
-  plan: { features: TenantFeature[]; monthlyMessages: number },
+  plan: GrantPlan,
   trialMessages: number,
 ): Grants {
   const features =
@@ -50,6 +59,7 @@ export function grantsFor(
     return {
       features: [],
       chatMessages: 0,
+      chatServices: plan.chatServices,
       chatContactOnly: features.includes('chat'),
     };
   }
@@ -58,6 +68,7 @@ export function grantsFor(
   return {
     features,
     chatMessages: subject.dealMessages ?? planMessages,
+    chatServices: plan.chatServices,
     chatContactOnly: false,
   };
 }

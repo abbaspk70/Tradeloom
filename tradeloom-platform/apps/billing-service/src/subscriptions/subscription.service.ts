@@ -22,7 +22,7 @@ import type {
 } from '@app/shared';
 import { Prisma } from '@prisma/client';
 import type Stripe from 'stripe';
-import { grantsFor, type GrantSubject } from './plan-grants';
+import { grantsFor, type GrantPlan, type GrantSubject } from './plan-grants';
 import { BillingEmailsService } from './billing-emails.service';
 import { writeOwnPrices } from './own-prices';
 import { StripeAccount } from '../stripe/stripe-account';
@@ -545,7 +545,7 @@ async function applyGrants(
   tx: Prisma.TransactionClient,
   tenantId: string,
   subject: GrantSubject,
-  plan: { features: TenantFeature[]; monthlyMessages: number },
+  plan: GrantPlan,
   trialMessages: number,
 ): Promise<void> {
   await tx.tenant.update({

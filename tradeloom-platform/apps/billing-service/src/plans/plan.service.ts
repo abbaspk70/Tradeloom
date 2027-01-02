@@ -262,6 +262,7 @@ function toOwnerPlan(plan: PlanRow): OwnerPlan {
     name: plan.name,
     features: plan.features,
     monthlyMessages: plan.monthlyMessages,
+    chatServices: plan.chatServices,
     offered: plan.offered,
     position: plan.position,
     prices: plan.prices,
@@ -274,5 +275,13 @@ const toOfferedPlan = ({
   name,
   features,
   monthlyMessages,
+  chatServices,
   prices,
-}: PlanRow): OfferedPlan => ({ key, name, features, monthlyMessages, prices });
+}: PlanRow): OfferedPlan => ({
+  key,
+  name,
+  features,
+  monthlyMessages,
+  chatServices,
+  prices,
+});

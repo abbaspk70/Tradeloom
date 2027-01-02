@@ -299,9 +299,10 @@ export const ChatQuestionListResponseSchema = z.array(
 
 /**
  * A chat-only shop's own services with prices (docs/design/chatbot.md § 2): the bot's services
- * when the shop's plan has no `catalog`
+ * when the shop's plan has no `catalog`. A shop may keep as many as its plan gives
+ * (`Tenant.chatServices`, the Plans screen); no plan gives more than this.
  */
-export const MAX_CHAT_SIMPLE_SERVICES = 200;
+export const MAX_PLAN_CHAT_SERVICES = 5000;
 
 const SimplePriceSchema = z.number().min(0).max(1_000_000).multipleOf(0.01);
 
@@ -356,10 +357,7 @@ export type SaveChatSimpleServiceDto = z.infer<
  * writes nothing.
  */
 export const ImportChatSimpleServicesSchema = z.strictObject({
-  rows: z
-    .array(SaveChatSimpleServiceSchema)
-    .min(1)
-    .max(MAX_CHAT_SIMPLE_SERVICES),
+  rows: z.array(SaveChatSimpleServiceSchema).min(1).max(MAX_PLAN_CHAT_SERVICES),
   removeMissing: optionalNotNull(z.boolean()),
   dryRun: z.boolean(),
 });

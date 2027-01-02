@@ -1,8 +1,9 @@
 import type { PrismaService } from '@app/shared';
-import { MAX_CHAT_SIMPLE_SERVICES } from '@app/shared';
 import { ChatSimpleServices, hasSimpleServices } from './chat-simple-services';
 
 describe('ChatSimpleServices', () => {
+  // The shop's plan's number (Tenant.chatServices)
+  const LIMIT = 200;
   const at = new Date('2026-12-26T10:00:00Z');
   const row = {
     id: 'cs1',
@@ -31,6 +32,7 @@ describe('ChatSimpleServices', () => {
   };
   const prisma = {
     chatSimpleService: { findMany: jest.fn(), count: jest.fn() },
+    tenant: { findUnique: jest.fn() },
     $transaction: jest.fn((fn: (client: typeof tx) => Promise<unknown>) =>
       fn(tx),
     ),
@@ -41,6 +43,7 @@ describe('ChatSimpleServices', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     prisma.chatSimpleService.count.mockResolvedValue(0);
+    prisma.tenant.findUnique.mockResolvedValue({ chatServices: LIMIT });
     tx.chatSimpleService.create.mockResolvedValue(row);
     tx.chatSimpleService.updateMany.mockResolvedValue({ count: 1 });
     tx.chatSimpleService.findFirstOrThrow.mockResolvedValue(row);
@@ -96,12 +99,24 @@ describe('ChatSimpleServices', () => {
     expect(tx.chatKnowledge.create).not.toHaveBeenCalled();
   });
 
-  it('refuses more than the maximum (409)', async () => {
-    prisma.chatSimpleService.count.mockResolvedValue(MAX_CHAT_SIMPLE_SERVICES);
+  it('refuses more than the shop’s plan gives (409)', async () => {
+    prisma.chatSimpleService.count.mockResolvedValue(LIMIT);
     await expect(service.create('t1', dto)).rejects.toMatchObject({
       status: 409,
+      response: { values: { max: LIMIT } },
+    });
+    expect(prisma.tenant.findUnique).toHaveBeenCalledWith({
+      where: { id: 't1' },
+      select: { chatServices: true },
     });
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('adds past 200 when the plan gives more', async () => {
+    prisma.chatSimpleService.count.mockResolvedValue(LIMIT);
+    prisma.tenant.findUnique.mockResolvedValue({ chatServices: 2000 });
+    await service.create('t1', dto);
+    expect(tx.chatSimpleService.create).toHaveBeenCalled();
   });
 
   it('updates by id and tenant, replacing the fact; null clears, an absent “from” is kept', async () => {
@@ -264,7 +279,7 @@ describe('ChatSimpleServices', () => {
 
     it('counts the removed ones against the limit', async () => {
       prisma.chatSimpleService.findMany.mockResolvedValue(
-        Array.from({ length: MAX_CHAT_SIMPLE_SERVICES }, (_, i) => ({
+        Array.from({ length: LIMIT }, (_, i) => ({
           ...row,
           id: `cs${i}`,
           name: `S${i}`,
@@ -277,7 +292,7 @@ describe('ChatSimpleServices', () => {
       });
       expect(result).toMatchObject({
         created: 1,
-        removed: MAX_CHAT_SIMPLE_SERVICES,
+        removed: LIMIT,
       });
     });
 
@@ -293,7 +308,7 @@ describe('ChatSimpleServices', () => {
         }),
       ).rejects.toMatchObject({ status: 400 });
       prisma.chatSimpleService.findMany.mockResolvedValue(
-        Array.from({ length: MAX_CHAT_SIMPLE_SERVICES }, (_, i) => ({
+        Array.from({ length: LIMIT }, (_, i) => ({
           ...row,
           id: `cs${i}`,
           name: `S${i}`,

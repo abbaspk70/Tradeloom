@@ -6,7 +6,7 @@ const plan = (key: string, features: OfferedPlan['features'] = ['chat']): Offere
   key,
   name: key,
   features,
-  monthlyMessages: 1000,
+  monthlyMessages: 1000, chatServices: 200,
   prices: [],
 });
 
